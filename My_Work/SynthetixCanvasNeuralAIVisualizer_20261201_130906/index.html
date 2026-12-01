@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synthetix Canvas - Neural AI Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            900: '#0a0f1d',
+                            800: '#111827',
+                            700: '#1f293d',
+                            600: '#374151'
+                        },
+                        neon: {
+                            cyan: '#00f2fe',
+                            purple: '#4facfe',
+                            pink: '#f72585'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        .glass-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(0, 242, 254, 0.5);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+        }
+        .animate-glow {
+            animation: pulseGlow 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-dark-900 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-neon-cyan selection:text-dark-900">
+
+    <!-- Header -->
+    <header class="w-full border-b border-white/10 glass-panel sticky top-0 z-50 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                <svg class="w-6 h-6 text-dark-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-wider bg-gradient-to-r from-neon-cyan via-purple-300 to-neon-pink bg-clip-text text-transparent">SYNTHETIX CANVAS</h1>
+                <p class="text-xs text-slate-400">Neural AI Visualizer & Audio-Reactive Engine</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-4">
+            <button onclick="resetCanvas()" class="glass-btn px-4 py-2 rounded-lg text-sm font-medium flex items-center space-x-2">
+                <svg class="w-4 h-4 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                <span>Reset Core</span>
+            </button>
+            <button onclick="toggleFullscreen()" class="glass-btn px-4 py-2 rounded-lg text-sm font-medium hidden sm:flex items-center space-x-2">
+                <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                <span>Fullscreen</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <!-- Controls Sidebar -->
+        <aside class="glass-panel rounded-2xl p-6 flex flex-col justify-between space-y-6 lg:col-span-1">
+            <div class="space-y-6">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4">Visual Modes</h2>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setMode('matrix')" id="btn-matrix" class="glass-btn py-2.5 px-3 rounded-xl text-xs font-semibold text-neon-cyan border-neon-cyan/50 bg-neon-cyan/10">Neural Matrix</button>
+                        <button onclick="setMode('mandala')" id="btn-mandala" class="glass-btn py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-300">Neon Mandala</button>
+                        <button onclick="setMode('nebula')" id="btn-nebula" class="glass-btn py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-300">Quantum Nebula</button>
+                        <button onclick="setMode('pulse')" id="btn-pulse" class="glass-btn py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-300">Audio Pulse</button>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">Parameter Tuning</h2>
+                    
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>Particle Density</span>
+                            <span id="val-density">150</span>
+                        </div>
+                        <input type="range" min="50" max="400" value="150" id="range-density" oninput="updateParam('density', this.value)" class="w-full accent-cyan-400 bg-dark-700 rounded-lg appearance-none h-1.5">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>Velocity Speed</span>
+                            <span id="val-speed">2.0x</span>
+                        </div>
+                        <input type="range" min="0.5" max="5.0" step="0.1" value="2.0" id="range-speed" oninput="updateParam('speed', this.value)" class="w-full accent-cyan-400 bg-dark-700 rounded-lg appearance-none h-1.5">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>Color Hue Shift</span>
+                            <span id="val-hue">180°</span>
+                        </div>
+                        <input type="range" min="0" max="360" value="180" id="range-hue" oninput="updateParam('hue', this.value)" class="w-full accent-cyan-400 bg-dark-700 rounded-lg appearance-none h-1.5">
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-white/10">
+                    <button onclick="toggleAudioSimulator()" id="btn-audio" class="w-full py-3 px-4 rounded-xl font-medium text-sm glass-btn flex items-center justify-center space-x-2">
+                        <svg class="w-4 h-4 text-neon-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path></svg>
+                        <span id="audio-status">Simulate Audio Synth</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="text-xs text-slate-500 text-center">
+                Synthetix Engine v4.2 • WebGL Ready
+            </div>
+        </aside>
+
+        <!-- Canvas Display Area -->
+        <div class="glass-panel rounded-2xl relative overflow-hidden flex items-center justify-center lg:col-span-3 min-h-[500px] shadow-2xl">
+            <canvas id="neuralCanvas" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
+            <div class="absolute bottom-4 left-4 pointer-events-none bg-dark-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10 text-xs text-slate-400 flex items-center space-x-2">
+                <span class="w-2 h-2 rounded-full bg-neon-cyan animate-pulse"></span>
+                <span id="fps-counter">60 FPS</span> • <span id="active-particles">150 Nodes</span>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Cause-Driven Charity & Support Section -->
+    <footer class="w-full bg-dark-800/90 border-t border-white/10 mt-12 py-8 px-6">
+        <div class="max-w-4xl mx-auto glass-panel p-6 rounded-2xl relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-40 h-40 bg-neon-cyan/10 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="space-y-3 text-center md:text-left">
+                    <div class="inline-flex items-center space-x-2 bg-neon-cyan/10 border border-neon-cyan/30 px-3 py-1 rounded-full text-xs text-neon-cyan font-medium">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"></path></svg>
+                        <span>Philanthropy & Social Impact</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-100">Empowering Lives & Education</h3>
+                    <p class="text-xs text-slate-300 max-w-xl leading-relaxed">
+                        95% of all contributions go directly towards Cancer Patient Support & School Education Initiatives (5% retained for server maintenance).
+                    </p>
+                    <div class="text-xs font-mono text-slate-400">
+                        Receiver: <span class="text-slate-200 font-semibold">ASKAR ALI</span> | UPI ID: <span class="text-neon-cyan font-semibold select-all">donation1@postbank</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center space-y-3">
+                    <div class="bg-white p-2 rounded-xl shadow-lg">
+                        <img id="upiQr" src="https://api.qrserver.com/v1/create-qr-code/?data=upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause&size=120x120" alt="UPI QR Code" class="w-24 h-24">
+                    </div>
+                    <button onclick="copyUpiId()" id="copyBtn" class="glass-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center space-x-2 text-neon-cyan border-neon-cyan/40 hover:bg-neon-cyan/20">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                        <span id="copyText">Copy UPI ID</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        const canvas = document.getElementById('neuralCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let particles = [];
+        let mode = 'matrix';
+        let density = 150;
+        let speedMultiplier = 2.0;
+        let hueBase = 180;
+        let audioSimulated = false;
+        let mouse = { x: null, y: null, active: false };
+        let lastTime = performance.now();
+        let frameCount = 0;
+        let fps = 60;
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            width = canvas.width = rect.width;
+            height = canvas.height = rect.height;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+            mouse.active = true;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            mouse.active = false;
+        });
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * speedMultiplier;
+                this.vy = (Math.random() - 0.5) * speedMultiplier;
+                this.size = Math.random() * 2.5 + 1;
+                this.angle = Math.random() * Math.PI * 2;
+                this.baseHue = hueBase + (Math.random() * 40 - 20);
+            }
+            update() {
+                this.angle += 0.03 * speedMultiplier;
+                
+                if (mode === 'matrix') {
+                    this.x += this.vx * speedMultiplier;
+                    this.y += this.vy * speedMultiplier;
+                    if (this.x < 0 || this.x > width) this.vx *= -1;
+                    if (this.y < 0 || this.y > height) this.vy *= -1;
+                } else if (mode === 'mandala') {
+                    let cx = width / 2;
+                    let cy = height / 2;
+                    let r = 100 + Math.sin(this.angle) * 80;
+                    this.x = cx + Math.cos(this.angle * 2) * (r * (this.size / 2));
+                    this.y = cy + Math.sin(this.angle * 3) * (r * (this.size / 2));
+                } else if (mode === 'nebula') {
+                    if (mouse.active) {
+                        let dx = mouse.x - this.x;
+                        let dy = mouse.y - this.y;
+                        let dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < 150) {
+                            this.x += dx * 0.03;
+                            this.y += dy * 0.03;
+                        }
+                    }
+                    this.x += Math.cos(this.angle) * speedMultiplier;
+                    this.y += Math.sin(this.angle) * speedMultiplier;
+                    if (this.x < 0) this.x = width;
+                    if (this.x > width) this.x = 0;
+                    if (this.y < 0) this.y = height;
+                    if (this.y > height) this.y = 0;
+                } else if (mode === 'pulse') {
+                    let audioFactor = audioSimulated ? (Math.sin(Date.now() * 0.01 + this.x) * 3) : 1;
+                    this.x += this.vx * speedMultiplier * audioFactor;
+                    this.y += this.vy * speedMultiplier * audioFactor;
+                    if (this.x < 0 || this.x > width) this.vx *= -1;
+                    if (this.y < 0 || this.y > height) this.vy *= -1;
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `hsl(${this.baseHue}, 100%, 60%)`;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = `hsl(${this.baseHue}, 100%, 50%)`;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < density; i++) {
+                particles.push(new Particle());
+            }
+            document.getElementById('active-particles').innerText = `${density} Nodes`;
+        }
+
+        initParticles();
+
+        function animate(currentTime) {
+            frameCount++;
+            if (currentTime - lastTime >= 1000) {
+                fps = frameCount;
+                frameCount = 0;
+                lastTime = currentTime;
+                document.getElementById('fps-counter').innerText = `${fps} FPS`;
+            }
+
+            ctx.fillStyle = 'rgba(10, 15, 29, 0.2)';
+            ctx.fillRect(0, 0, width, height);
+
+            // Connect nearby particles
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+
+                for (let j = i + 1; j < particles.length; j++) {
+                    let dx = particles[i].x - particles[j].x;
+                    let dy = particles[i].y - particles[j].y;
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 100) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `hsla(${hueBase}, 100%, 50%, ${1 - dist / 100})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        requestAnimationFrame(animate);
+
+        function setMode(newMode) {
+            mode = newMode;
+            ['matrix', 'mandala', 'nebula', 'pulse'].forEach(m => {
+                const btn = document.getElementById(`btn-${m}`);
+                if (m === newMode) {
+                    btn.className = 'glass-btn py-2.5 px-3 rounded-xl text-xs font-semibold text-neon-cyan border-neon-cyan/50 bg-neon-cyan/10';
+                } else {
+                    btn.className = 'glass-btn py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-300';
+                }
+            });
+        }
+
+        function updateParam(param, val) {
+            if (param === 'density') {
+                density = parseInt(val);
+                document.getElementById('val-density').innerText = density;
+                initParticles();
+            } else if (param === 'speed') {
+                speedMultiplier = parseFloat(val);
+                document.getElementById('val-speed').innerText = speedMultiplier.toFixed(1) + 'x';
+            } else if (param === 'hue') {
+                hueBase = parseInt(val);
+                document.getElementById('val-hue').innerText = hueBase + '°';
+            }
+        }
+
+        function toggleAudioSimulator() {
+            audioSimulated = !audioSimulated;
+            const btn = document.getElementById('btn-audio');
+            const status = document.getElementById('audio-status');
+            if (audioSimulated) {
+                status.innerText = 'Audio Pulse Active';
+                btn.classList.add('border-neon-pink', 'bg-neon-pink/10');
+            } else {
+                status.innerText = 'Simulate Audio Synth';
+                btn.classList.remove('border-neon-pink', 'bg-neon-pink/10');
+            }
+        }
+
+        function resetCanvas() {
+            initParticles();
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        function copyUpiId() {
+            navigator.clipboard.writeText('donation1@postbank');
+            const copyText = document.getElementById('copyText');
+            const copyBtn = document.getElementById('copyBtn');
+            copyText.innerText = 'Copied UPI ID!';
+            copyBtn.classList.add('bg-neon-cyan/20', 'border-neon-cyan');
+            setTimeout(() => {
+                copyText.innerText = 'Copy UPI ID';
+                copyBtn.classList.remove('bg-neon-cyan/20', 'border-neon-cyan');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
