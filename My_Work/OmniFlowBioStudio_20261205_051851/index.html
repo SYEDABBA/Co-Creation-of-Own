@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniFlow | Neural Focus & Soundscape Workstation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              900: '#064e3b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .glass-card { background: rgba(30, 41, 59, 0.55); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.06); }
+    .glass-input { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); }
+    input[type=range] { accent-color: #10b981; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-brand-500 selection:text-slate-950">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 glass px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-emerald-400 flex items-center justify-center shadow-lg shadow-brand-500/20">
+        <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-emerald-300 via-teal-200 to-white">OmniFlow BioStudio</h1>
+        <p class="text-xs text-slate-400 mono">Procedural Soundscape & Flow OS</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-4">
+      <button id="masterAudioBtn" class="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all duration-300 flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 hover:border-slate-600">
+        <span id="audioStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+        <span id="audioBtnLabel">Audio Engine Idle</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workstation Layout -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Visualizer & Procedural Sound Engine (7 cols) -->
+    <div class="lg:col-span-7 space-y-6 flex flex-col">
+      
+      <!-- Interactive Audio Visualizer Display -->
+      <div class="glass-card rounded-2xl p-5 relative overflow-hidden group shadow-xl">
+        <div class="flex justify-between items-center mb-3">
+          <div class="flex items-center space-x-2">
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-400">Harmonic Oscilloscope</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Real-Time WebAudio</span>
+          </div>
+          <div class="text-xs text-slate-400 mono" id="hzReadout">0.00 Hz Active Phase</div>
+        </div>
+        <div class="w-full h-40 bg-slate-900/90 rounded-xl relative overflow-hidden border border-slate-800/80">
+          <canvas id="visualizerCanvas" class="w-full h-full"></canvas>
+          <div id="audioPrompt" class="absolute inset-0 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm transition-opacity duration-300 pointer-events-none">
+            <p class="text-xs tracking-wider uppercase text-slate-400 flex items-center gap-2">
+              <span class="animate-pulse text-brand-400">●</span> Adjust sound layers to begin synthesis
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Procedural Sound Synthesis Board -->
+      <div class="glass-card rounded-2xl p-6 shadow-xl flex-1">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200 mb-4 flex items-center justify-between">
+          <span>Procedural Bio-Acoustics</span>
+          <button id="muteAllBtn" class="text-xs text-slate-400 hover:text-rose-400 transition">Silence All</button>
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Pink Noise (Rain/Ambiance) -->
+          <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800/80 space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="font-medium text-xs text-slate-200 flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 00-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+                Atmospheric Rain
+              </span>
+              <span class="mono text-xs text-slate-400" id="rainVal">0%</span>
+            </div>
+            <input type="range" id="rainSlider" min="0" max="100" value="0" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+          </div>
+
+          <!-- Brown Noise (Deep Drift) -->
+          <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800/80 space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="font-medium text-xs text-slate-200 flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                Brownian Depth
+              </span>
+              <span class="mono text-xs text-slate-400" id="brownVal">0%</span>
+            </div>
+            <input type="range" id="brownSlider" min="0" max="100" value="0" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+          </div>
+
+          <!-- Solfeggio 528Hz -->
+          <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800/80 space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="font-medium text-xs text-slate-200 flex items-center gap-2">
+                <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+                Solfeggio 528 Hz (Clarity)
+              </span>
+              <span class="mono text-xs text-slate-400" id="solfVal">0%</span>
+            </div>
+            <input type="range" id="solfSlider" min="0" max="100" value="0" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+          </div>
+
+          <!-- Binaural Beat (10Hz Alpha Waves) -->
+          <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800/80 space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="font-medium text-xs text-slate-200 flex items-center gap-2">
+                <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                Binaural Alpha (10 Hz)
+              </span>
+              <span class="mono text-xs text-slate-400" id="binauralVal">0%</span>
+            </div>
+            <input type="range" id="binauralSlider" min="0" max="100" value="0" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Flow Pomodoro & Target Tasks (5 cols) -->
+    <div class="lg:col-span-5 space-y-6">
+
+      <!-- Flow Pomodoro Matrix -->
+      <div class="glass-card rounded-2xl p-6 shadow-xl flex flex-col items-center text-center">
+        <div class="flex space-x-2 p-1 bg-slate-900/80 rounded-xl mb-6 w-full max-w-xs border border-slate-800">
+          <button id="tabWork" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-brand-500/20 text-brand-400 transition">Focus</button>
+          <button id="tabShort" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Rest</button>
+          <button id="tabLong" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Deep Rest</button>
+        </div>
+
+        <!-- Circular Timer Display -->
+        <div class="relative w-48 h-48 flex items-center justify-center my-2">
+          <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="44" stroke="currentColor" stroke-width="4" class="text-slate-800 fill-none" />
+            <circle id="timerProgress" cx="50" cy="50" r="44" stroke="currentColor" stroke-width="4.5" class="text-brand-400 fill-none stroke-dasharray-[276.4] transition-all duration-500 ease-linear" stroke-dasharray="276.4" stroke-dashoffset="0" stroke-linecap="round" />
+          </svg>
+          <div class="absolute flex flex-col items-center">
+            <span id="timerDisplay" class="mono text-4xl font-bold tracking-tighter text-white">25:00</span>
+            <span id="sessionLabel" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mt-1">Session 1/4</span>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex items-center space-x-3 mt-6">
+          <button id="timerToggleBtn" class="px-6 py-2.5 rounded-xl font-medium text-sm bg-brand-500 hover:bg-brand-400 text-slate-950 font-bold transition shadow-lg shadow-brand-500/25">
+            Start Flow
+          </button>
+          <button id="timerResetBtn" class="px-4 py-2.5 rounded-xl text-sm bg-slate-800 hover:bg-slate-700 text-slate-300 transition border border-slate-700">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Flow Tasks Minimal Matrix -->
+      <div class="glass-card rounded-2xl p-6 shadow-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">Priority Directives</h3>
+          <span id="taskCountBadge" class="text-[11px] mono text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-md">0/0 completed</span>
+        </div>
+
+        <form id="taskForm" class="flex gap-2 mb-4">
+          <input id="taskInput" type="text" placeholder="Add high-leverage objective..." class="flex-1 text-xs px-3 py-2.5 rounded-xl glass-input text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500 transition">
+          <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-brand-400 border border-slate-700 transition">
+            Add
+          </button>
+        </form>
+
+        <ul id="taskList" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
+          <!-- Dynamic Task Items -->
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <!-- CAUSE-DRIVEN CHARITY & SUPPORT SECTION (100% NON-AFFILIATE) -->
+  <footer class="mt-12 border-t border-slate-800/90 bg-slate-950/90 py-10 px-6 backdrop-blur-xl">
+    <div class="max-w-4xl mx-auto">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 border border-emerald-500/20 bg-gradient-to-b from-slate-900/90 to-emerald-950/20 shadow-2xl relative overflow-hidden">
+        <!-- Subtle Background Glow -->
+        <div class="absolute -right-16 -top-16 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex flex-col md:flex-row items-center gap-8">
+          <!-- QR Code Container -->
+          <div class="flex flex-col items-center shrink-0">
+            <div class="p-3 bg-white rounded-2xl shadow-xl shadow-emerald-950/50 border-4 border-slate-900 group transition hover:scale-105 duration-300">
+              <img
+                src="https://api.qrserver.com/v1/create-qr-code/?data=upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause"
+                alt="Donation UPI QR Code"
+                class="w-32 h-32 object-contain rounded-lg"
+                loading="lazy"
+              />
+            </div>
+            <span class="text-[11px] text-emerald-400 font-mono mt-2 tracking-wide font-medium">Scan with Any UPI App</span>
+          </div>
+
+          <!-- Charity Content & Impact Pledge -->
+          <div class="flex-1 text-center md:text-left space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              Pure Social Welfare Pledge
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+              YUGRAAL Humanity & Education Initiative
+            </h3>
+
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <strong class="text-emerald-400">95% of all contributions go directly towards Cancer Patient Support & School Education Initiatives</strong> <span class="text-slate-400">(5% retained for server maintenance)</span>. We maintain zero affiliate links, zero ads, and transparent dedication to life-saving and educational causes.
+            </p>
+
+            <!-- Beneficiary Details & Copy Button -->
+            <div class="pt-2 flex flex-wrap items-center justify-center md:justify-start gap-3">
+              <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs font-mono text-slate-300">
+                Beneficiary: <span class="text-white font-semibold">ASKAR ALI</span>
+              </div>
+              <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs font-mono text-emerald-400">
+                UPI ID: <span class="font-bold">donation1@postbank</span>
+              </div>
+              <button id="copyUpiBtn" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-brand-500 hover:bg-brand-400 text-slate-950 transition duration-200 flex items-center gap-1.5 shadow-md shadow-emerald-500/20">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10a2 2 0 00-2 2v3a2 2 0 002 2h8a2 2 0 002-2v-3a2 2 0 00-2-2z"/></svg>
+                <span id="copyBtnText">Copy UPI ID</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 text-center text-xs text-slate-500 mono">
+        Designed & Engineered with Purpose by YUGRAAL Co-Creator Engine &bull; Zero Tracker Architecture
+      </div>
+    </div>
+  </footer>
+
+  <!-- Audio Engine & App Logic -->
+  <script>
+    // Audio Context Setup
+    let audioCtx = null;
+    let isAudioRunning = false;
+    let analyser = null;
+    let bufferLength = 0;
+    let dataArray = null;
+
+    // Procedural Audio Nodes
+    let rainGain, brownGain, solfGain, binauralGain;
+    let solfOsc = null;
+    let binLeftOsc = null;
+    let binRightOsc = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        bufferLength = analyser.frequencyBinCount;
+        dataArray = new Uint8Array(bufferLength);
+
+        // Master Analyser routing
+        analyser.connect(audioCtx.destination);
+
+        // 1. Procedural Pink Noise (Atmospheric Rain)
+        const rainBuffer = createNoiseBuffer(audioCtx, 'pink');
+        const rainSource = audioCtx.createBufferSource();
+        rainSource.buffer = rainBuffer;
+        rainSource.loop = true;
+        const rainFilter = audioCtx.createBiquadFilter();
+        rainFilter.type = 'lowpass';
+        rainFilter.frequency.value = 1400;
+        rainGain = audioCtx.createGain();
+        rainGain.gain.value = 0;
+        rainSource.connect(rainFilter);
+        rainFilter.connect(rainGain);
+        rainGain.connect(analyser);
+        rainSource.start();
+
+        // 2. Procedural Brown Noise
+        const brownBuffer = createNoiseBuffer(audioCtx, 'brown');
+        const brownSource = audioCtx.createBufferSource();
+        brownSource.buffer = brownBuffer;
+        brownSource.loop = true;
+        brownGain = audioCtx.createGain();
+        brownGain.gain.value = 0;
+        brownSource.connect(brownGain);
+        brownGain.connect(analyser);
+        brownSource.start();
+
+        // 3. Solfeggio 528Hz Pure Harmonic
+        solfOsc = audioCtx.createOscillator();
+        solfOsc.type = 'sine';
+        solfOsc.frequency.value = 528.0;
+        solfGain = audioCtx.createGain();
+        solfGain.gain.value = 0;
+        solfOsc.connect(solfGain);
+        solfGain.connect(analyser);
+        solfOsc.start();
+
+        // 4. Binaural Alpha Beat (Base: 200Hz, Right: 210Hz = 10Hz Alpha difference)
+        const merger = audioCtx.createChannelMerger(2);
+        binLeftOsc = audioCtx.createOscillator();
+        binRightOsc = audioCtx.createOscillator();
+        binLeftOsc.type = 'sine';
+        binRightOsc.type = 'sine';
+        binLeftOsc.frequency.value = 200;
+        binRightOsc.frequency.value = 210;
+
+        binLeftOsc.connect(merger, 0, 0);
+        binRightOsc.connect(merger, 0, 1);
+
+        binauralGain = audioCtx.createGain();
+        binauralGain.gain.value = 0;
+        merger.connect(binauralGain);
+        binauralGain.connect(analyser);
+        binLeftOsc.start();
+        binRightOsc.start();
+
+        startVisualizer();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      isAudioRunning = true;
+      updateAudioStateBadge();
+      document.getElementById('audioPrompt').classList.add('opacity-0');
+    }
+
+    function createNoiseBuffer(ctx, type) {
+      const bufferSize = ctx.sampleRate * 2;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      let lastOut = 0.0;
+
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        if (type === 'pink') {
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+          b6 = white * 0.115926;
+        } else {
+          // Brown noise
+          data[i] = (lastOut + (0.02 * white)) / 1.02;
+          lastOut = data[i];
+          data[i] *= 3.5;
+        }
+      }
+      return buffer;
+    }
+
+    function updateAudioStateBadge() {
+      const dot = document.getElementById('audioStatusDot');
+      const label = document.getElementById('audioBtnLabel');
+      if (isAudioRunning && audioCtx && audioCtx.state === 'running') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-brand-400 animate-pulse';
+        label.textContent = 'Bio-Synth Active';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        label.textContent = 'Audio Engine Idle';
+      }
+    }
+
+    document.getElementById('masterAudioBtn').addEventListener('click', () => {
+      initAudio();
+      if (audioCtx.state === 'running') {
+        audioCtx.suspend();
+        isAudioRunning = false;
+      } else {
+        audioCtx.resume();
+        isAudioRunning = true;
+      }
+      updateAudioStateBadge();
+    });
+
+    // Slider Listeners
+    function attachSlider(id, labelId, gainSetter) {
+      const slider = document.getElementById(id);
+      const label = document.getElementById(labelId);
+      slider.addEventListener('input', (e) => {
+        initAudio();
+        const val = parseFloat(e.target.value);
+        label.textContent = val + '%';
+        gainSetter(val / 100);
+        document.getElementById('hzReadout').textContent = (val > 0 ? (val * 5.28).toFixed(1) + ' Hz Dynamic Resonance' : '0.00 Hz Active Phase');
+      });
+    }
+
+    attachSlider('rainSlider', 'rainVal', (g) => { if (rainGain) rainGain.gain.setValueAtTime(g * 0.7, audioCtx.currentTime); });
+    attachSlider('brownSlider', 'brownVal', (g) => { if (brownGain) brownGain.gain.setValueAtTime(g * 0.8, audioCtx.currentTime); });
+    attachSlider('solfSlider', 'solfVal', (g) => { if (solfGain) solfGain.gain.setValueAtTime(g * 0.4, audioCtx.currentTime); });
+    attachSlider('binauralSlider', 'binauralVal', (g) => { if (binauralGain) binauralGain.gain.setValueAtTime(g * 0.5, audioCtx.currentTime); });
+
+    document.getElementById('muteAllBtn').addEventListener('click', () => {
+      ['rainSlider', 'brownSlider', 'solfSlider', 'binauralSlider'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = 0;
+        el.dispatchEvent(new Event('input'));
+      });
+    });
+
+    // Visualizer Canvas
+    const canvas = document.getElementById('visualizerCanvas');
+    const ctxCanvas = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth * window.devicePixelRatio;
+      canvas.height = canvas.parentElement.clientHeight * window.devicePixelRatio;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function startVisualizer() {
+      function render() {
+        requestAnimationFrame(render);
+        if (!analyser) return;
+        analyser.getByteFrequencyData(dataArray);
+
+        ctxCanvas.clearRect(0, 0, canvas.width, canvas.height);
+        const w = canvas.width;
+        const h = canvas.height;
+        const barWidth = (w / bufferLength) * 1.8;
+        let x = 0;
+
+        for (let i = 0; i < bufferLength; i++) {
+          const barHeight = (dataArray[i] / 255) * h * 0.85;
+          const grad = ctxCanvas.createLinearGradient(0, h, 0, h - barHeight);
+          grad.addColorStop(0, '#064e3b');
+          grad.addColorStop(1, '#34d399');
+
+          ctxCanvas.fillStyle = grad;
+          ctxCanvas.fillRect(x, h - barHeight, barWidth - 2, barHeight);
+          x += barWidth;
+        }
+      }
+      render();
+    }
+
+    // Pomodoro Timer
+    let timerDuration = 25 * 60;
+    let timeLeft = 25 * 60;
+    let timerInterval = null;
+    let timerRunning = false;
+    let completedSessions = 0;
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerProgress = document.getElementById('timerProgress');
+    const timerToggleBtn = document.getElementById('timerToggleBtn');
+    const circumference = 2 * Math.PI * 44; // ~276.46
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      timerDisplay.textContent = formatTime(timeLeft);
+      const progress = (timeLeft / timerDuration);
+      const offset = circumference * (1 - progress);
+      timerProgress.style.strokeDashoffset = offset;
+    }
+
+    function switchMode(duration, label) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerToggleBtn.textContent = 'Start Flow';
+      timerToggleBtn.className = 'px-6 py-2.5 rounded-xl font-medium text-sm bg-brand-500 hover:bg-brand-400 text-slate-950 font-bold transition shadow-lg shadow-brand-500/25';
+      timerDuration = duration * 60;
+      timeLeft = timerDuration;
+      updateTimerUI();
+      document.getElementById('sessionLabel').textContent = label;
+    }
+
+    document.getElementById('tabWork').addEventListener('click', (e) => {
+      setTabStyles(e.target);
+      switchMode(25, `Session ${completedSessions + 1}/4`);
+    });
+    document.getElementById('tabShort').addEventListener('click', (e) => {
+      setTabStyles(e.target);
+      switchMode(5, 'Short Respite');
+    });
+    document.getElementById('tabLong').addEventListener('click', (e) => {
+      setTabStyles(e.target);
+      switchMode(15, 'Deep Restoration');
+    });
+
+    function setTabStyles(activeTab) {
+      ['tabWork', 'tabShort', 'tabLong'].forEach(id => {
+        const b = document.getElementById(id);
+        b.className = 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+      });
+      activeTab.className = 'flex-1 py-1.5 text-xs font-semibold rounded-lg bg-brand-500/20 text-brand-400 transition';
+    }
+
+    timerToggleBtn.addEventListener('click', () => {
+      initAudio();
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        timerToggleBtn.textContent = 'Resume';
+        timerToggleBtn.classList.remove('bg-rose-500');
+        timerToggleBtn.classList.add('bg-brand-500');
+      } else {
+        timerRunning = true;
+        timerToggleBtn.textContent = 'Pause Flow';
+        timerToggleBtn.classList.remove('bg-brand-500');
+        timerToggleBtn.classList.add('bg-rose-500', 'hover:bg-rose-400', 'text-white');
+        timerInterval = setInterval(() => {
+          if (timeLeft > 0) {
+            timeLeft--;
+            updateTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            completedSessions++;
+            timerToggleBtn.textContent = 'Session Complete';
+            alert('Flow session completed! Time to rest or recharge.');
+          }
+        }, 1000);
+      }
+    });
+
+    document.getElementById('timerResetBtn').addEventListener('click', () => {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timeLeft = timerDuration;
+      timerToggleBtn.textContent = 'Start Flow';
+      timerToggleBtn.className = 'px-6 py-2.5 rounded-xl font-medium text-sm bg-brand-500 hover:bg-brand-400 text-slate-950 font-bold transition shadow-lg shadow-brand-500/25';
+      updateTimerUI();
+    });
+
+    // Task Directives Logic
+    const taskForm = document.getElementById('taskForm');
+    const taskInput = document.getElementById('taskInput');
+    const taskList = document.getElementById('taskList');
+    let tasks = JSON.parse(localStorage.getItem('omni_tasks') || '[]');
+
+    function saveAndRenderTasks() {
+      localStorage.setItem('omni_tasks', JSON.stringify(tasks));
+      taskList.innerHTML = '';
+      let completedCount = 0;
+      tasks.forEach((t, idx) => {
+        if (t.done) completedCount++;
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between p-2.5 rounded-xl bg-slate-900/40 border border-slate-800/80 group transition hover:border-slate-700';
+        li.innerHTML = `
+          <div class="flex items-center gap-2 flex-1 cursor-pointer select-none" onclick="toggleTask(${idx})">
+            <input type="checkbox" ${t.done ? 'checked' : ''} class="w-3.5 h-3.5 rounded accent-emerald-500 pointer-events-none">
+            <span class="${t.done ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHtml(t.text)}</span>
+          </div>
+          <button onclick="deleteTask(${idx})" class="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400 transition p-1">
+            &times;
+          </button>
+        `;
+        taskList.appendChild(li);
+      });
+      document.getElementById('taskCountBadge').textContent = `${completedCount}/${tasks.length} completed`;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    window.toggleTask = function(index) {
+      tasks[index].done = !tasks[index].done;
+      saveAndRenderTasks();
+    };
+
+    window.deleteTask = function(index) {
+      tasks.splice(index, 1);
+      saveAndRenderTasks();
+    };
+
+    taskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = taskInput.value.trim();
+      if (val) {
+        tasks.push({ text: val, done: false });
+        taskInput.value = '';
+        saveAndRenderTasks();
+      }
+    });
+    saveAndRenderTasks();
+
+    // Copy UPI Functionality
+    const copyBtn = document.getElementById('copyUpiBtn');
+    const copyText = document.getElementById('copyBtnText');
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText('donation1@postbank').then(() => {
+        copyText.textContent = 'UPI Copied!';
+        copyBtn.classList.add('bg-white', 'text-slate-950');
+        setTimeout(() => {
+          copyText.textContent = 'Copy UPI ID';
+          copyBtn.classList.remove('bg-white', 'text-slate-950');
+        }, 2200);
+      });
+    });
+  </script>
+</body>
+</html>
