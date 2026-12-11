@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AetherFlow Studio — Generative Focus & Mindful Sanctuary</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              900: '#14532d'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at 50% 10%, #1e1b4b 0%, #09090b 70%, #030712 100%);
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-card-hover:hover {
+      border-color: rgba(99, 102, 241, 0.35);
+      box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.2);
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      50% { transform: scale(1.08); opacity: 0.3; }
+      100% { transform: scale(0.95); opacity: 0.7; }
+    }
+    .animate-pulse-ring {
+      animation: pulseRing 16s ease-in-out infinite;
+    }
+    input[type=range] {
+      accent-color: #818cf8;
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col font-sans selection:bg-indigo-500 selection:text-white relative overflow-x-hidden">
+
+  <!-- Canvas Dynamic Ambient Background -->
+  <canvas id="bgCanvas" class="fixed inset-0 pointer-events-none z-0 opacity-40"></canvas>
+
+  <!-- Main Content Layer -->
+  <div class="relative z-10 flex-1 flex flex-col">
+
+    <!-- Navigation / Header -->
+    <header class="w-full max-w-7xl mx-auto px-6 py-6 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 ring-1 ring-white/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-200 to-indigo-400">AetherFlow Studio</h1>
+          <p class="text-xs text-slate-400 font-mono tracking-wider uppercase">Generative Neuro-Acoustic Hub</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <button id="masterAudioBtn" class="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all duration-300 flex items-center space-x-2 bg-indigo-600/80 hover:bg-indigo-500 border border-indigo-400/30 shadow-lg shadow-indigo-600/20 text-white">
+          <svg id="masterIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/>
+          </svg>
+          <span id="masterText">Sound Engine: Idle</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Grid -->
+    <main class="max-w-7xl mx-auto px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
+
+      <!-- Left Column: Audio Synthesizer Mixers (5 Cols) -->
+      <div class="lg:col-span-5 flex flex-col gap-6">
+        <div class="glass-card rounded-2xl p-6 transition-all duration-300">
+          <div class="flex justify-between items-center mb-5">
+            <div>
+              <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <span>Neuro-Acoustic Mixers</span>
+              </h2>
+              <p class="text-xs text-slate-400">Synthesized via real-time Web Audio API oscillators</p>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">100% Client-Side</span>
+          </div>
+
+          <!-- Sound Controls -->
+          <div class="space-y-4">
+            <!-- Sound 1: Deep Brown Noise -->
+            <div class="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/50 flex flex-col gap-2">
+              <div class="flex justify-between items-center text-sm font-medium">
+                <span class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                  Brownian Sub-Bass (Deep Calm)
+                </span>
+                <span id="val-brown" class="text-xs font-mono text-slate-400">0%</span>
+              </div>
+              <input type="range" id="vol-brown" min="0" max="1" step="0.01" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+            </div>
+
+            <!-- Sound 2: Forest Rainfall Simulation -->
+            <div class="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/50 flex flex-col gap-2">
+              <div class="flex justify-between items-center text-sm font-medium">
+                <span class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                  Procedural Rain & Trickle
+                </span>
+                <span id="val-rain" class="text-xs font-mono text-slate-400">0%</span>
+              </div>
+              <input type="range" id="vol-rain" min="0" max="1" step="0.01" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+            </div>
+
+            <!-- Sound 3: Theta Binaural Beats (6Hz Delta/Theta) -->
+            <div class="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/50 flex flex-col gap-2">
+              <div class="flex justify-between items-center text-sm font-medium">
+                <span class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+                  Binaural Pulse (Theta 6 Hz Flow)
+                </span>
+                <span id="val-binaural" class="text-xs font-mono text-slate-400">0%</span>
+              </div>
+              <input type="range" id="vol-binaural" min="0" max="1" step="0.01" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+            </div>
+
+            <!-- Sound 4: Astral Drone Harmonic Chime -->
+            <div class="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/50 flex flex-col gap-2">
+              <div class="flex justify-between items-center text-sm font-medium">
+                <span class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+                  Singing Bowl Resonance (432Hz)
+                </span>
+                <span id="val-drone" class="text-xs font-mono text-slate-400">0%</span>
+              </div>
+              <input type="range" id="vol-drone" min="0" max="1" step="0.01" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+            </div>
+          </div>
+
+          <!-- Preset Buttons -->
+          <div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between text-xs">
+            <span class="text-slate-400 font-medium">Presets:</span>
+            <div class="flex gap-2">
+              <button onclick="applyPreset('focus')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 transition">Focus</button>
+              <button onclick="applyPreset('sleep')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 transition">Zen Sleep</button>
+              <button onclick="applyPreset('reset')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Mute All</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Box-Breathing Pacer Card -->
+        <div class="glass-card rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-white">Biometric Breath Pacer</h2>
+            <span class="text-xs font-mono text-indigo-400 bg-indigo-950/70 border border-indigo-700/40 px-2 py-0.5 rounded-md">4-4-4-4 Box Method</span>
+          </div>
+          <div class="relative flex items-center justify-center py-6">
+            <div id="breathCircle" class="w-28 h-28 rounded-full bg-gradient-to-tr from-indigo-500/40 to-teal-400/40 border border-indigo-300/40 flex items-center justify-center transition-all duration-1000">
+              <span id="breathInstruction" class="font-mono font-bold text-sm tracking-wider text-white drop-shadow">Inhale</span>
+            </div>
+          </div>
+          <p class="text-[11px] text-center text-slate-400">Synchronize your breath with the visual orb to rapidly reduce cortisol levels.</p>
+        </div>
+      </div>
+
+      <!-- Right Column: Flow Timer & Micro-Notes (7 Cols) -->
+      <div class="lg:col-span-7 flex flex-col gap-6">
+        
+        <!-- Flow State Pomodoro -->
+        <div class="glass-card rounded-2xl p-6 flex flex-col items-center text-center relative">
+          <div class="w-full flex justify-between items-center mb-2">
+            <span class="text-xs font-mono uppercase tracking-widest text-indigo-400">Session Chronometer</span>
+            <div class="flex gap-1.5">
+              <button onclick="setTimerDuration(25)" class="timer-tab px-3 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white transition">25m Work</button>
+              <button onclick="setTimerDuration(5)" class="timer-tab px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white transition">5m Break</button>
+              <button onclick="setTimerDuration(45)" class="timer-tab px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white transition">45m Deep</button>
+            </div>
+          </div>
+
+          <!-- Circular Timer Visualization -->
+          <div class="relative my-4 flex items-center justify-center">
+            <svg class="w-52 h-52 transform -rotate-90">
+              <circle cx="104" cy="104" r="90" stroke="currentColor" stroke-width="6" class="text-slate-800" fill="transparent"></circle>
+              <circle id="timerProgress" cx="104" cy="104" r="90" stroke="currentColor" stroke-width="6" class="text-indigo-500 transition-all duration-300 stroke-round" fill="transparent" stroke-dasharray="565.48" stroke-dashoffset="0"></circle>
+            </svg>
+            <div class="absolute flex flex-col items-center">
+              <span id="timerDisplay" class="font-mono text-5xl font-extrabold text-white tracking-tight">25:00</span>
+              <span id="timerSubtext" class="text-[11px] font-mono uppercase text-slate-400 mt-1">Ready to Focus</span>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="flex items-center gap-3 mt-2">
+            <button id="startTimerBtn" onclick="toggleTimer()" class="px-6 py-2.5 rounded-xl bg-white text-slate-900 font-bold hover:bg-slate-200 transition shadow-lg shadow-white/10">
+              Start Flow
+            </button>
+            <button onclick="resetTimer()" class="p-2.5 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Smart Zen Scratchpad -->
+        <div class="glass-card rounded-2xl p-6 flex flex-col flex-1">
+          <div class="flex justify-between items-center mb-3">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>Scratchpad & Daily Intentions</span>
+            </h2>
+            <div class="flex items-center gap-3 text-xs text-slate-400">
+              <span id="wordCount">0 words</span>
+              <button onclick="exportNotes()" class="text-indigo-400 hover:text-indigo-300 underline font-medium">Export .txt</button>
+            </div>
+          </div>
+          <textarea id="zenNotes" placeholder="Document key ideas, breakthrough thoughts, or target tasks... auto-saved to browser storage." class="w-full flex-1 min-h-[140px] bg-slate-900/50 border border-slate-700/60 rounded-xl p-4 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 font-sans resize-none transition leading-relaxed"></textarea>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Cause-Driven Charity & Support Section (Mandatory Requirement) -->
+    <footer class="w-full max-w-7xl mx-auto px-6 pb-12 pt-8">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 border border-white/10 relative overflow-hidden bg-gradient-to-b from-slate-900/90 via-slate-900/95 to-slate-950/95 shadow-2xl shadow-emerald-950/20">
+        
+        <!-- Subtle Background Glow -->
+        <div class="absolute -right-24 -bottom-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-24 -top-24 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative z-10">
+          
+          <!-- Left Info Column (7 Cols) -->
+          <div class="md:col-span-8 flex flex-col gap-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 w-fit text-xs font-semibold tracking-wide">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/>
+              </svg>
+              <span>Philanthropic Pledge</span>
+            </div>
+
+            <h3 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+              Empowering Lives Through Healing & Knowledge
+            </h3>
+
+            <!-- Exact Mandatory Text Requirement -->
+            <p class="text-sm text-slate-300 leading-relaxed font-normal bg-slate-800/40 p-3.5 rounded-xl border border-slate-700/40">
+              <strong class="text-emerald-400 font-semibold">Transparency Note:</strong> 95% of all contributions go directly towards Cancer Patient Support & School Education Initiatives (5% retained for server maintenance).
+            </p>
+
+            <!-- Verified Beneficiary Details -->
+            <div class="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-300">
+              <div class="flex items-center gap-2 bg-slate-800/60 px-3 py-1.5 rounded-lg border border-slate-700">
+                <span class="text-slate-400">Verified Beneficiary:</span>
+                <span class="font-bold text-white">ASKAR ALI</span>
+              </div>
+              <div class="flex items-center gap-2 bg-slate-800/60 px-3 py-1.5 rounded-lg border border-slate-700">
+                <span class="text-slate-400">UPI ID:</span>
+                <span id="upiIdText" class="font-mono font-semibold text-emerald-400">donation1@postbank</span>
+              </div>
+              <button onclick="copyUpiId()" id="copyBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-semibold transition active:scale-95 shadow-md shadow-emerald-900/30">
+                <svg id="copyIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+                </svg>
+                <span id="copyText">Copy UPI ID</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right QR Code Column (4 Cols) -->
+          <div class="md:col-span-4 flex flex-col items-center justify-center p-4 bg-slate-800/50 rounded-2xl border border-slate-700/60 shadow-inner">
+            <div class="p-2.5 bg-white rounded-xl shadow-lg">
+              <img src="https://api.qrserver.com/v1/create-qr-code/?data=upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause" alt="Donation UPI QR Code" class="w-32 h-32 rounded-md object-contain" loading="lazy" />
+            </div>
+            <span class="text-[11px] text-slate-400 font-mono mt-2 tracking-wide text-center">Instant Scan via GooglePay / PhonePe / Paytm</span>
+          </div>
+
+        </div>
+      </div>
+      
+      <!-- Copyright & System Status -->
+      <div class="text-center text-xs text-slate-600 mt-6 font-mono">
+        Designed by YUGRAAL Co-Creator Engine &bull; Zero external ad trackers &bull; Local offline synthesis enabled
+      </div>
+    </footer>
+  </div>
+
+  <!-- Client-Side Sound & Logic Implementation -->
+  <script>
+    // ------------------------------------------------------------------------
+    // 1. Web Audio Procedural Synthesis Engine
+    // ------------------------------------------------------------------------
+    let audioCtx = null;
+    let isAudioActive = false;
+
+    let brownGainNode, rainGainNode, binauralGainNode, droneGainNode;
+    let brownSource, rainSource, binauralL, binauralR, droneOsc;
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+
+      // Master Bus
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.9, audioCtx.currentTime);
+      masterGain.connect(audioCtx.destination);
+
+      // --- Brown Noise Engine ---
+      const bufferSize = audioCtx.sampleRate * 2;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + (0.02 * white)) / 1.02;
+        lastOut = output[i];
+        output[i] *= 3.5; // Gain compensation
+      }
+      brownSource = audioCtx.createBufferSource();
+      brownSource.buffer = noiseBuffer;
+      brownSource.loop = true;
+      brownGainNode = audioCtx.createGain();
+      brownGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      brownSource.connect(brownGainNode);
+      brownGainNode.connect(masterGain);
+      brownSource.start();
+
+      // --- Rain Simulation Engine (Pinkish Filtered Noise + Crackle) ---
+      const rainBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const rainOutput = rainBuffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        rainOutput[i] = b0 + b1 + b2 + white * 0.1;
+      }
+      rainSource = audioCtx.createBufferSource();
+      rainSource.buffer = rainBuffer;
+      rainSource.loop = true;
+      
+      const rainFilter = audioCtx.createBiquadFilter();
+      rainFilter.type = 'lowpass';
+      rainFilter.frequency.setValueAtTime(950, audioCtx.currentTime);
+
+      rainGainNode = audioCtx.createGain();
+      rainGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      rainSource.connect(rainFilter);
+      rainFilter.connect(rainGainNode);
+      rainGainNode.connect(masterGain);
+      rainSource.start();
+
+      // --- Binaural Beats (Left 216Hz, Right 222Hz = 6Hz Theta Pulse) ---
+      const merger = audioCtx.createChannelMerger(2);
+      binauralL = audioCtx.createOscillator();
+      binauralR = audioCtx.createOscillator();
+      binauralL.frequency.setValueAtTime(216, audioCtx.currentTime); // Left
+      binauralR.frequency.setValueAtTime(222, audioCtx.currentTime); // Right (+6Hz)
+      
+      binauralL.connect(merger, 0, 0);
+      binauralR.connect(merger, 0, 1);
+      binauralGainNode = audioCtx.createGain();
+      binauralGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      merger.connect(binauralGainNode);
+      binauralGainNode.connect(masterGain);
+      binauralL.start();
+      binauralR.start();
+
+      // --- Sing Bowl Drone (432 Hz Sine with soft warmth) ---
+      droneOsc = audioCtx.createOscillator();
+      droneOsc.type = 'sine';
+      droneOsc.frequency.setValueAtTime(432, audioCtx.currentTime);
+      droneGainNode = audioCtx.createGain();
+      droneGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      droneOsc.connect(droneGainNode);
+      droneGainNode.connect(masterGain);
+      droneOsc.start();
+    }
+
+    const masterAudioBtn = document.getElementById('masterAudioBtn');
+    const masterText = document.getElementById('masterText');
+
+    masterAudioBtn.addEventListener('click', async () => {
+      if (!audioCtx) {
+        initAudio();
+      }
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      isAudioActive = !isAudioActive;
+      if (isAudioActive) {
+        masterText.innerText = 'Engine: Active';
+        masterAudioBtn.classList.replace('bg-indigo-600/80', 'bg-emerald-600');
+        // Give faint ambient if all are zero
+        if (document.getElementById('vol-brown').value == 0 &&
+            document.getElementById('vol-rain').value == 0 &&
+            document.getElementById('vol-binaural').value == 0 &&
+            document.getElementById('vol-drone').value == 0) {
+          setSlider('vol-brown', 0.45);
+          setSlider('vol-rain', 0.35);
+        }
+      } else {
+        masterText.innerText = 'Engine: Muted';
+        masterAudioBtn.classList.replace('bg-emerald-600', 'bg-indigo-600/80');
+        setSlider('vol-brown', 0);
+        setSlider('vol-rain', 0);
+        setSlider('vol-binaural', 0);
+        setSlider('vol-drone', 0);
+      }
+    });
+
+    function setupSlider(id, gainNode, labelId) {
+      const slider = document.getElementById(id);
+      const label = document.getElementById(labelId);
+      slider.addEventListener('input', () => {
+        if (!audioCtx) initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        const val = parseFloat(slider.value);
+        label.innerText = Math.round(val * 100) + '%';
+        if (gainNode) {
+          gainNode.gain.setTargetAtTime(val * 0.5, audioCtx.currentTime, 0.05);
+        }
+        if (val > 0 && !isAudioActive) {
+          isAudioActive = true;
+          masterText.innerText = 'Engine: Active';
+          masterAudioBtn.classList.replace('bg-indigo-600/80', 'bg-emerald-600');
+        }
+      });
+    }
+
+    function setSlider(id, val) {
+      const el = document.getElementById(id);
+      el.value = val;
+      el.dispatchEvent(new Event('input'));
+    }
+
+    setupSlider('vol-brown', brownGainNode, 'val-brown');
+    setupSlider('vol-rain', rainGainNode, 'val-rain');
+    setupSlider('vol-binaural', binauralGainNode, 'val-binaural');
+    setupSlider('vol-drone', droneGainNode, 'val-drone');
+
+    // Preset handler
+    function applyPreset(type) {
+      if (!audioCtx) initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (type === 'focus') {
+        setSlider('vol-brown', 0.5);
+        setSlider('vol-rain', 0.25);
+        setSlider('vol-binaural', 0.45);
+        setSlider('vol-drone', 0.1);
+      } else if (type === 'sleep') {
+        setSlider('vol-brown', 0.65);
+        setSlider('vol-rain', 0.4);
+        setSlider('vol-binaural', 0.1);
+        setSlider('vol-drone', 0.3);
+      } else if (type === 'reset') {
+        setSlider('vol-brown', 0);
+        setSlider('vol-rain', 0);
+        setSlider('vol-binaural', 0);
+        setSlider('vol-drone', 0);
+        isAudioActive = false;
+        masterText.innerText = 'Engine: Idle';
+        masterAudioBtn.classList.replace('bg-emerald-600', 'bg-indigo-600/80');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 2. Box Breathing Dynamic Loop (4s Inhale, 4s Hold, 4s Exhale, 4s Hold)
+    // ------------------------------------------------------------------------
+    const breathCircle = document.getElementById('breathCircle');
+    const breathInstruction = document.getElementById('breathInstruction');
+    const breathPhases = [
+      { text: 'Inhale', scale: 'scale-125', color: 'from-cyan-500/50 to-blue-500/50' },
+      { text: 'Hold', scale: 'scale-125', color: 'from-blue-500/50 to-indigo-500/50' },
+      { text: 'Exhale', scale: 'scale-75', color: 'from-purple-500/50 to-pink-500/50' },
+      { text: 'Hold', scale: 'scale-75', color: 'from-slate-600/50 to-indigo-600/50' }
+    ];
+    let breathIndex = 0;
+
+    setInterval(() => {
+      const p = breathPhases[breathIndex];
+      breathInstruction.innerText = p.text;
+      breathCircle.className = `w-28 h-28 rounded-full bg-gradient-to-tr ${p.color} border border-white/20 flex items-center justify-center transition-all duration-[3800ms] ${p.scale}`;
+      breathIndex = (breathIndex + 1) % breathPhases.length;
+    }, 4000);
+
+    // ------------------------------------------------------------------------
+    // 3. Pomodoro Focus Timer Logic
+    // ------------------------------------------------------------------------
+    let timerMinutes = 25;
+    let timeLeft = 25 * 60;
+    let timerInterval = null;
+    let isTimerRunning = false;
+    const totalCircumference = 2 * Math.PI * 90; // radius = 90
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerSubtext = document.getElementById('timerSubtext');
+    const startTimerBtn = document.getElementById('startTimerBtn');
+    const timerProgress = document.getElementById('timerProgress');
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(timeLeft / 60);
+      const secs = timeLeft % 60;
+      timerDisplay.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      const percent = timeLeft / (timerMinutes * 60);
+      const offset = totalCircumference * (1 - percent);
+      timerProgress.style.strokeDashoffset = offset;
+    }
+
+    function toggleTimer() {
+      if (isTimerRunning) {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        startTimerBtn.innerText = 'Resume';
+        timerSubtext.innerText = 'Paused';
+      } else {
+        isTimerRunning = true;
+        startTimerBtn.innerText = 'Pause';
+        timerSubtext.innerText = 'Deep Focus In Progress';
+        timerInterval = setInterval(() => {
+          if (timeLeft > 0) {
+            timeLeft--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            startTimerBtn.innerText = 'Start Flow';
+            timerSubtext.innerText = 'Cycle Complete! Great Job.';
+            playBellChime();
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      isTimerRunning = false;
+      timeLeft = timerMinutes * 60;
+      startTimerBtn.innerText = 'Start Flow';
+      timerSubtext.innerText = 'Ready to Focus';
+      updateTimerDisplay();
+    }
+
+    function setTimerDuration(mins) {
+      timerMinutes = mins;
+      resetTimer();
+      document.querySelectorAll('.timer-tab').forEach(b => {
+        b.classList.remove('bg-indigo-600', 'text-white');
+        b.classList.add('bg-slate-800', 'text-slate-400');
+      });
+      event.target.classList.add('bg-indigo-600', 'text-white');
+      event.target.classList.remove('bg-slate-800', 'text-slate-400');
+    }
+
+    function playBellChime() {
+      try {
+        const ctx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.setValueAtTime(528, ctx.currentTime); // 528 Hz DNA repair frequency
+        gain.gain.setValueAtTime(0.4, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 3);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 3.1);
+      } catch (e) {}
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. Scratchpad & Storage
+    // ------------------------------------------------------------------------
+    const notesArea = document.getElementById('zenNotes');
+    const wordCount = document.getElementById('wordCount');
+
+    notesArea.value = localStorage.getItem('aether_notes') || '';
+    updateWordCount();
+
+    notesArea.addEventListener('input', () => {
+      localStorage.setItem('aether_notes', notesArea.value);
+      updateWordCount();
+    });
+
+    function updateWordCount() {
+      const text = notesArea.value.trim();
+      const count = text ? text.split(/\s+/).length : 0;
+      wordCount.innerText = `${count} word${count === 1 ? '' : 's'}`;
+    }
+
+    function exportNotes() {
+      const blob = new Blob([notesArea.value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `AetherFlow_Notes_${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. Dynamic Background Canvas Particles
+    // ------------------------------------------------------------------------
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, particles;
+
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      particles = Array.from({ length: 45 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: Math.random() * 2.5 + 1,
+        dx: (Math.random() - 0.5) * 0.4,
+        dy: (Math.random() - 0.5) * 0.4,
+        opacity: Math.random() * 0.6 + 0.2
+      }));
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, width, height);
+      particles.forEach(p => {
+        p.x += p.dx;
+        p.y += p.dy;
+        if (p.x < 0) p.x = width;
+        if (p.x > width) p.x = 0;
+        if (p.y < 0) p.y = height;
+        if (p.y > height) p.y = 0;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(129, 140, 248, ${p.opacity})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(drawParticles);
+    }
+    drawParticles();
+
+    // ------------------------------------------------------------------------
+    // 6. UPI Copy Interaction & Clipboard Helper
+    // ------------------------------------------------------------------------
+    function copyUpiId() {
+      const upiText = 'donation1@postbank';
+      navigator.clipboard.writeText(upiText).then(() => {
+        const copyBtn = document.getElementById('copyBtn');
+        const copyText = document.getElementById('copyText');
+        copyText.innerText = 'Copied to Clipboard!';
+        copyBtn.classList.replace('bg-emerald-600', 'bg-emerald-500');
+        setTimeout(() => {
+          copyText.innerText = 'Copy UPI ID';
+          copyBtn.classList.replace('bg-emerald-500', 'bg-emerald-600');
+        }, 2200);
+      }).catch(() => {
+        prompt('Copy UPI ID manually:', 'donation1@postbank');
+      });
+    }
+  </script>
+</body>
+</html>
