@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroFlow // Acoustic State & Focus Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyber: {
+              900: '#06080e',
+              800: '#0c101c',
+              700: '#151c30',
+              accent: '#38bdf8',
+              glow: '#818cf8',
+              emerald: '#10b981'
+            }
+          },
+          fontFamily: {
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .glass {
+      background: rgba(12, 16, 28, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-glow {
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.12);
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+<body class="bg-cyber-900 text-slate-100 min-h-screen font-sans flex flex-col justify-between selection:bg-sky-500 selection:text-white">
+
+  <!-- Top Navigation Header -->
+  <header class="w-full glass border-b border-white/10 px-6 py-4 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <i data-lucide="radio" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-wider uppercase text-white flex items-center gap-2">
+            NeuroFlow <span class="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/30">LAB v2.4</span>
+          </h1>
+          <p class="text-xs text-slate-400">Algorithmic Binaural Synthesizer & Deep Work Engine</p>
+        </div>
+      </div>
+      
+      <!-- Master Audio Action -->
+      <div class="flex items-center gap-4">
+        <div id="audioStatusBadge" class="hidden sm:flex items-center gap-2 text-xs font-mono text-slate-400 bg-black/40 px-3 py-1.5 rounded-full border border-white/5">
+          <span class="w-2 h-2 rounded-full bg-slate-500" id="statusDot"></span>
+          <span id="statusText">ENGINE STANDBY</span>
+        </div>
+        <button id="toggleAudioBtn" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-medium text-sm transition-all duration-300 shadow-lg shadow-indigo-600/30 hover:shadow-indigo-500/50 active:scale-95">
+          <i data-lucide="play" id="masterPlayIcon" class="w-4 h-4"></i>
+          <span id="masterPlayText">Synthesize Sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8">
+    
+    <!-- Left & Center: Canvas Visualizer & Sound Matrix (8 Cols) -->
+    <div class="lg:col-span-8 space-y-6">
+      
+      <!-- Interactive Spectrum Visualizer -->
+      <div class="glass rounded-2xl p-5 relative overflow-hidden glass-glow">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2 text-xs font-mono text-sky-400">
+            <i data-lucide="activity" class="w-4 h-4"></i>
+            <span>NEURAL OSCILLOSCOPE & STEREO SPECTROGRAPH</span>
+          </div>
+          <div class="text-xs font-mono text-slate-400" id="freqFeedback">
+            Carrier: 216 Hz | Shift: 10.0 Hz (Alpha Flow)
+          </div>
+        </div>
+        <canvas id="visualizerCanvas" class="w-full h-48 bg-cyber-900/80 rounded-xl border border-white/5 block"></canvas>
+      </div>
+
+      <!-- Neuro Target Frequency Selectors -->
+      <div class="glass rounded-2xl p-6 space-y-4">
+        <h3 class="text-sm font-semibold tracking-wide text-slate-200 uppercase flex items-center gap-2">
+          <i data-lucide="zap" class="w-4 h-4 text-sky-400"></i> Brainwave State Preset
+        </h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button class="preset-btn glass hover:border-sky-500/60 p-3.5 rounded-xl text-left transition group active:scale-95" data-carrier="144" data-diff="3.5" data-name="Delta Sleep (3.5Hz)">
+            <div class="text-xs font-mono text-slate-400 group-hover:text-sky-300">0.5 - 4 Hz</div>
+            <div class="font-bold text-white text-sm mt-0.5">Delta Sleep</div>
+            <div class="text-[11px] text-slate-400 mt-1">Cell repair, deep regeneration</div>
+          </button>
+          
+          <button class="preset-btn glass hover:border-sky-500/60 p-3.5 rounded-xl text-left transition group active:scale-95" data-carrier="180" data-diff="6.5" data-name="Theta Trance (6.5Hz)">
+            <div class="text-xs font-mono text-slate-400 group-hover:text-sky-300">4 - 8 Hz</div>
+            <div class="font-bold text-white text-sm mt-0.5">Theta Meditate</div>
+            <div class="text-[11px] text-slate-400 mt-1">Dream state, intuition, creativity</div>
+          </button>
+          
+          <button class="preset-btn glass border-sky-500/50 bg-sky-500/10 p-3.5 rounded-xl text-left transition group active:scale-95" data-carrier="216" data-diff="10" data-name="Alpha Flow (10Hz)">
+            <div class="text-xs font-mono text-sky-400">8 - 14 Hz</div>
+            <div class="font-bold text-white text-sm mt-0.5">Alpha Flow</div>
+            <div class="text-[11px] text-slate-400 mt-1">Relaxed focus, superlearning</div>
+          </button>
+          
+          <button class="preset-btn glass hover:border-sky-500/60 p-3.5 rounded-xl text-left transition group active:scale-95" data-carrier="288" data-diff="40" data-name="Gamma Insight (40Hz)">
+            <div class="text-xs font-mono text-slate-400 group-hover:text-sky-300">30 - 50 Hz</div>
+            <div class="font-bold text-white text-sm mt-0.5">Gamma Logic</div>
+            <div class="text-[11px] text-slate-400 mt-1">High cognitive agility & code focus</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Detailed Sound Matrix Controls -->
+      <div class="glass rounded-2xl p-6 space-y-6">
+        <div class="flex items-center justify-between border-b border-white/5 pb-3">
+          <h3 class="text-sm font-semibold tracking-wide text-slate-200 uppercase flex items-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4 text-sky-400"></i> Acoustic Signal Modulation
+          </h3>
+          <span class="text-xs text-slate-400">Requires Headphones for Binaural Entrainment</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Binaural Parameters -->
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1.5">
+                <span class="text-slate-300">Binaural Differential (Hz)</span>
+                <span id="valBinauralDiff" class="text-sky-400 font-bold">10.0 Hz</span>
+              </div>
+              <input type="range" id="sliderDiff" min="1" max="45" step="0.5" value="10" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1.5">
+                <span class="text-slate-300">Base Pitch Carrier</span>
+                <span id="valCarrier" class="text-sky-400 font-bold">216 Hz</span>
+              </div>
+              <input type="range" id="sliderCarrier" min="80" max="440" step="2" value="216" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1.5">
+                <span class="text-slate-300">Binaural Wave Amplitude</span>
+                <span id="valToneVol" class="text-sky-400 font-bold">60%</span>
+              </div>
+              <input type="range" id="sliderToneVol" min="0" max="1" step="0.01" value="0.6" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Ambient Layers -->
+          <div class="space-y-4 border-t md:border-t-0 md:border-l border-white/5 pt-4 md:pt-0 md:pl-6">
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1.5">
+                <span class="text-slate-300 flex items-center gap-1.5"><i data-lucide="wind" class="w-3.5 h-3.5 text-indigo-400"></i> Brownian Cosmic Void</span>
+                <span id="valBrownVol" class="text-indigo-400 font-bold">40%</span>
+              </div>
+              <input type="range" id="sliderBrown" min="0" max="1" step="0.01" value="0.4" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1.5">
+                <span class="text-slate-300 flex items-center gap-1.5"><i data-lucide="cloud-rain" class="w-3.5 h-3.5 text-blue-400"></i> Bioluminescent Rain</span>
+                <span id="valRainVol" class="text-blue-400 font-bold">30%</span>
+              </div>
+              <input type="range" id="sliderRain" min="0" max="1" step="0.01" value="0.3" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1.5">
+                <span class="text-slate-300 flex items-center gap-1.5"><i data-lucide="disc" class="w-3.5 h-3.5 text-emerald-400"></i> Tibetan Singing Resonance</span>
+                <span id="valBowlVol" class="text-emerald-400 font-bold">20%</span>
+              </div>
+              <input type="range" id="sliderBowl" min="0" max="1" step="0.01" value="0.2" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Chrono Focus Tracker & Task Matrix (4 Cols) -->
+    <div class="lg:col-span-4 space-y-6">
+      
+      <!-- Pomodoro / Flow Timer -->
+      <div class="glass rounded-2xl p-6 text-center space-y-4">
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+          <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-sky-400"></i> FOCUS CYCLE</span>
+          <span id="timerModeLabel" class="text-sky-400 uppercase font-semibold">Deep Sprint</span>
+        </div>
+
+        <div class="text-5xl font-mono font-bold tracking-tight text-white my-2" id="timeDisplay">
+          25:00
+        </div>
+
+        <div class="flex justify-center gap-2">
+          <button id="btnToggleTimer" class="px-4 py-2 bg-sky-500 hover:bg-sky-400 text-white rounded-xl font-medium text-xs transition flex items-center gap-1.5">
+            <i data-lucide="play" id="timerBtnIcon" class="w-3.5 h-3.5"></i>
+            <span id="timerBtnText">Start Flow</span>
+          </button>
+          <button id="btnResetTimer" class="px-3 py-2 bg-white/5 hover:bg-white/10 text-slate-300 rounded-xl text-xs transition">
+            Reset
+          </button>
+          <button id="btnTimer25" class="px-2.5 py-2 bg-white/5 hover:bg-white/10 text-slate-300 rounded-xl text-xs font-mono">25m</button>
+          <button id="btnTimer50" class="px-2.5 py-2 bg-white/5 hover:bg-white/10 text-slate-300 rounded-xl text-xs font-mono">50m</button>
+        </div>
+      </div>
+
+      <!-- Focused Task Matrix -->
+      <div class="glass rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-white/5 pb-2.5">
+          <h4 class="text-xs font-semibold tracking-wider text-slate-200 uppercase flex items-center gap-2">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i> Neural Session Intentions
+          </h4>
+          <span id="taskCount" class="text-[11px] font-mono text-slate-400">0/0 Done</span>
+        </div>
+
+        <form id="taskForm" class="flex gap-2">
+          <input type="text" id="taskInput" placeholder="Set clear target..." class="w-full bg-cyber-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500/50" />
+          <button type="submit" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs transition flex items-center">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <ul id="taskList" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
+          <!-- Dynamic Task Items -->
+        </ul>
+      </div>
+
+      <!-- Session Metrics -->
+      <div class="glass rounded-2xl p-5 space-y-3">
+        <div class="text-xs font-mono text-slate-400 uppercase tracking-wide">Session Metrics</div>
+        <div class="grid grid-cols-2 gap-3 text-center">
+          <div class="p-3 bg-white/5 rounded-xl border border-white/5">
+            <div class="text-lg font-mono font-bold text-sky-400" id="metricFlowTime">0m</div>
+            <div class="text-[10px] text-slate-400 uppercase mt-0.5">Active Audio</div>
+          </div>
+          <div class="p-3 bg-white/5 rounded-xl border border-white/5">
+            <div class="text-lg font-mono font-bold text-emerald-400" id="metricCompletedTasks">0</div>
+            <div class="text-[10px] text-slate-400 uppercase mt-0.5">Targets Cleared</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- CAUSE-DRIVEN CHARITY SECTION -->
+  <footer class="w-full mt-12 bg-cyber-800/90 border-t border-sky-500/20 backdrop-blur-md pt-8 pb-10 px-4 sm:px-6">
+    <div class="max-w-4xl mx-auto glass rounded-3xl p-6 sm:p-8 border border-sky-500/30 shadow-2xl relative overflow-hidden">
+      <div class="absolute -right-12 -top-12 w-48 h-48 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -left-12 -bottom-12 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+        <div class="space-y-3 text-center md:text-left flex-1">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono tracking-wide">
+            <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i> Philanthropic Pledge & Transparency
+          </div>
+          
+          <h3 class="text-lg sm:text-xl font-bold text-white tracking-wide">
+            95% Direct Impact Initiative
+          </h3>
+          
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <strong class="text-sky-300">95% of all contributions go directly towards Cancer Patient Support &amp; School Education Initiatives</strong> (5% retained for server maintenance). Zero affiliate marketing or commercial advertisements are hosted on this platform.
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs font-mono text-slate-300 pt-1">
+            <div class="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-lg border border-white/10">
+              <span class="text-slate-400">Recipient:</span>
+              <span class="font-bold text-white">ASKAR ALI</span>
+            </div>
+            <div class="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-lg border border-white/10">
+              <span class="text-slate-400">UPI:</span>
+              <span class="font-bold text-sky-400 font-mono select-all" id="upiIdText">donation1@postbank</span>
+              <button id="btnCopyUpi" class="ml-1 hover:text-white text-slate-400 transition" title="Copy UPI">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive QR Section -->
+        <div class="flex flex-col items-center justify-center bg-black/50 p-4 rounded-2xl border border-white/10 shadow-inner min-w-[170px]">
+          <img 
+            src="https://api.qrserver.com/v1/create-qr-code/?data=upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause" 
+            alt="Scan to Donate for Cancer Patients & Children Education" 
+            class="w-28 h-28 rounded-lg bg-white p-1 shadow-md hover:scale-105 transition-transform duration-200"
+          />
+          <span class="text-[10px] font-mono text-slate-400 mt-2 flex items-center gap-1">
+            <i data-lucide="shield-check" class="w-3 h-3 text-emerald-400"></i> Verified UPI Gateway
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="max-w-4xl mx-auto text-center mt-6 text-xs text-slate-500 font-mono">
+      NeuroFlow Lab &copy; Engineered by YUGRAAL Co-Creator Engine &bull; Non-Profit Public Utility
+    </div>
+  </footer>
+
+  <!-- Audio & Logic JavaScript -->
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+
+    // Audio Context & State
+    let audioCtx = null;
+    let isAudioPlaying = false;
+
+    // Audio Nodes
+    let oscLeft = null;
+    let oscRight = null;
+    let merger = null;
+    let binauralGain = null;
+    let brownGain = null;
+    let rainGain = null;
+    let bowlGain = null;
+    let masterGain = null;
+    let analyser = null;
+    
+    // Sound Sources
+    let brownNoiseNode = null;
+    let rainNode = null;
+    let bowlOsc = null;
+    let bowlLfo = null;
+
+    // Variables
+    let carrierFreq = 216;
+    let diffFreq = 10.0;
+    let flowSecondsActive = 0;
+    let flowInterval = null;
+
+    // Timer Variables
+    let timerDuration = 25 * 60;
+    let timerRemaining = 25 * 60;
+    let timerInterval = null;
+    let isTimerRunning = false;
+
+    // Tasks
+    let tasks = JSON.parse(localStorage.getItem('neuroflow_tasks') || '[]');
+
+    // Init Web Audio
+    function initAudio() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      // 1. Setup Binaural Beat Node Chain
+      merger = audioCtx.createChannelMerger(2);
+      binauralGain = audioCtx.createGain();
+      binauralGain.gain.setValueAtTime(parseFloat(document.getElementById('sliderToneVol').value), audioCtx.currentTime);
+
+      oscLeft = audioCtx.createOscillator();
+      oscRight = audioCtx.createOscillator();
+      oscLeft.type = 'sine';
+      oscRight.type = 'sine';
+
+      updateOscillatorFreqs();
+
+      oscLeft.connect(merger, 0, 0);   // Left ear
+      oscRight.connect(merger, 0, 1);  // Right ear
+      merger.connect(binauralGain);
+      binauralGain.connect(masterGain);
+
+      oscLeft.start();
+      oscRight.start();
+
+      // 2. Brownian Cosmic Noise Node
+      const bufferSize = audioCtx.sampleRate * 2;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + (0.02 * white)) / 1.02;
+        lastOut = output[i];
+        output[i] *= 3.5; // Gain boost
+      }
+      brownNoiseNode = audioCtx.createBufferSource();
+      brownNoiseNode.buffer = noiseBuffer;
+      brownNoiseNode.loop = true;
+      
+      brownGain = audioCtx.createGain();
+      brownGain.gain.setValueAtTime(parseFloat(document.getElementById('sliderBrown').value) * 0.4, audioCtx.currentTime);
+      brownNoiseNode.connect(brownGain);
+      brownGain.connect(masterGain);
+      brownNoiseNode.start();
+
+      // 3. Bioluminescent Rain (Pinkish filtered noise with randomized drops)
+      const rainBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const rData = rainBuffer.getChannelData(0);
+      let b0=0, b1=0, b2=0, b3=0, b4=0, b5=0, b6=0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        rData[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+        b6 = white * 0.115926;
+      }
+      rainNode = audioCtx.createBufferSource();
+      rainNode.buffer = rainBuffer;
+      rainNode.loop = true;
+
+      const rainFilter = audioCtx.createBiquadFilter();
+      rainFilter.type = 'lowpass';
+      rainFilter.frequency.value = 1800;
+
+      rainGain = audioCtx.createGain();
+      rainGain.gain.setValueAtTime(parseFloat(document.getElementById('sliderRain').value) * 0.4, audioCtx.currentTime);
+      
+      rainNode.connect(rainFilter);
+      rainFilter.connect(rainGain);
+      rainGain.connect(masterGain);
+      rainNode.start();
+
+      // 4. Tibetan Bowl Drone Resonance
+      bowlOsc = audioCtx.createOscillator();
+      bowlOsc.type = 'triangle';
+      bowlOsc.frequency.setValueAtTime(108, audioCtx.currentTime); // Sacred harmonic
+      
+      bowlLfo = audioCtx.createOscillator();
+      bowlLfo.frequency.setValueAtTime(0.2, audioCtx.currentTime); // gentle pulse
+      const bowlLfoGain = audioCtx.createGain();
+      bowlLfoGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+
+      bowlGain = audioCtx.createGain();
+      bowlGain.gain.setValueAtTime(parseFloat(document.getElementById('sliderBowl').value) * 0.25, audioCtx.currentTime);
+
+      bowlLfo.connect(bowlLfoGain);
+      bowlLfoGain.connect(bowlGain.gain);
+      bowlOsc.connect(bowlGain);
+      bowlGain.connect(masterGain);
+
+      bowlOsc.start();
+      bowlLfo.start();
+
+      startVisualizer();
+    }
+
+    function updateOscillatorFreqs() {
+      if (!oscLeft || !oscRight) return;
+      const leftF = carrierFreq - (diffFreq / 2);
+      const rightF = carrierFreq + (diffFreq / 2);
+      oscLeft.frequency.setValueAtTime(Math.max(20, leftF), audioCtx.currentTime);
+      oscRight.frequency.setValueAtTime(Math.max(20, rightF), audioCtx.currentTime);
+      
+      document.getElementById('freqFeedback').innerText = `Carrier: ${carrierFreq} Hz | Shift: ${diffFreq.toFixed(1)} Hz`;
+    }
+
+    // Toggle Master Audio
+    const toggleAudioBtn = document.getElementById('toggleAudioBtn');
+    const masterPlayIcon = document.getElementById('masterPlayIcon');
+    const masterPlayText = document.getElementById('masterPlayText');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+
+    toggleAudioBtn.addEventListener('click', async () => {
+      if (!audioCtx) {
+        initAudio();
+      }
+
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      if (!isAudioPlaying) {
+        masterGain.gain.setTargetAtTime(0.8, audioCtx.currentTime, 0.05);
+        isAudioPlaying = true;
+        masterPlayText.innerText = 'Suspend Sound';
+        masterPlayIcon.setAttribute('data-lucide', 'pause');
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        statusText.innerText = 'SYNTHESIZING ACTIVE';
+        toggleAudioBtn.classList.add('ring-2', 'ring-sky-400');
+        
+        // Start session counter
+        flowInterval = setInterval(() => {
+          flowSecondsActive++;
+          const mins = Math.floor(flowSecondsActive / 60);
+          document.getElementById('metricFlowTime').innerText = mins + 'm';
+        }, 1000);
+      } else {
+        masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05);
+        isAudioPlaying = false;
+        masterPlayText.innerText = 'Synthesize Sound';
+        masterPlayIcon.setAttribute('data-lucide', 'play');
+        statusDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        statusText.innerText = 'ENGINE PAUSED';
+        toggleAudioBtn.classList.remove('ring-2', 'ring-sky-400');
+        clearInterval(flowInterval);
+      }
+      lucide.createIcons();
+    });
+
+    // Sliders Bindings
+    document.getElementById('sliderDiff').addEventListener('input', (e) => {
+      diffFreq = parseFloat(e.target.value);
+      document.getElementById('valBinauralDiff').innerText = diffFreq.toFixed(1) + ' Hz';
+      if (audioCtx) updateOscillatorFreqs();
+    });
+
+    document.getElementById('sliderCarrier').addEventListener('input', (e) => {
+      carrierFreq = parseFloat(e.target.value);
+      document.getElementById('valCarrier').innerText = carrierFreq + ' Hz';
+      if (audioCtx) updateOscillatorFreqs();
+    });
+
+    document.getElementById('sliderToneVol').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById('valToneVol').innerText = Math.round(val * 100) + '%';
+      if (binauralGain) binauralGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
+    });
+
+    document.getElementById('sliderBrown').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById('valBrownVol').innerText = Math.round(val * 100) + '%';
+      if (brownGain) brownGain.gain.setTargetAtTime(val * 0.4, audioCtx.currentTime, 0.05);
+    });
+
+    document.getElementById('sliderRain').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById('valRainVol').innerText = Math.round(val * 100) + '%';
+      if (rainGain) rainGain.gain.setTargetAtTime(val * 0.4, audioCtx.currentTime, 0.05);
+    });
+
+    document.getElementById('sliderBowl').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById('valBowlVol').innerText = Math.round(val * 100) + '%';
+      if (bowlGain) bowlGain.gain.setTargetAtTime(val * 0.25, audioCtx.currentTime, 0.05);
+    });
+
+    // Preset Buttons
+    const presetBtns = document.querySelectorAll('.preset-btn');
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        presetBtns.forEach(b => {
+          b.classList.remove('border-sky-500/50', 'bg-sky-500/10');
+        });
+        btn.classList.add('border-sky-500/50', 'bg-sky-500/10');
+        
+        carrierFreq = parseFloat(btn.dataset.carrier);
+        diffFreq = parseFloat(btn.dataset.diff);
+
+        document.getElementById('sliderCarrier').value = carrierFreq;
+        document.getElementById('sliderDiff').value = diffFreq;
+        document.getElementById('valCarrier').innerText = carrierFreq + ' Hz';
+        document.getElementById('valBinauralDiff').innerText = diffFreq.toFixed(1) + ' Hz';
+
+        if (audioCtx) updateOscillatorFreqs();
+      });
+    });
+
+    // Canvas Oscilloscope Visualizer
+    const canvas = document.getElementById('visualizerCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = 192;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function startVisualizer() {
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+
+      function render() {
+        requestAnimationFrame(render);
+        analyser.getByteTimeDomainData(dataArray);
+
+        ctx.fillStyle = 'rgba(6, 8, 14, 0.25)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#818cf8';
+        ctx.beginPath();
+
+        const sliceWidth = canvas.width * 1.0 / bufferLength;
+        let x = 0;
+
+        for (let i = 0; i < bufferLength; i++) {
+          const v = dataArray[i] / 128.0;
+          const y = (v * canvas.height) / 2;
+
+          if (i === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+          x += sliceWidth;
+        }
+
+        ctx.lineTo(canvas.width, canvas.height / 2);
+        ctx.stroke();
+      }
+      render();
+    }
+
+    // Fallback static animation prior to audio
+    function renderIdleCanvas() {
+      if (audioCtx && isAudioPlaying) return;
+      ctx.fillStyle = 'rgba(6, 8, 14, 0.3)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.beginPath();
+      const t = Date.now() * 0.002;
+      for (let x = 0; x < canvas.width; x += 4) {
+        const y = canvas.height / 2 + Math.sin(x * 0.02 + t) * 15 * Math.cos(x * 0.005);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      if (!isAudioPlaying) requestAnimationFrame(renderIdleCanvas);
+    }
+    renderIdleCanvas();
+
+    // Focus Timer Logic
+    const timeDisplay = document.getElementById('timeDisplay');
+    const btnToggleTimer = document.getElementById('btnToggleTimer');
+    const timerBtnText = document.getElementById('timerBtnText');
+    const timerBtnIcon = document.getElementById('timerBtnIcon');
+    const btnResetTimer = document.getElementById('btnResetTimer');
+
+    function updateTimerDisplay() {
+      const m = Math.floor(timerRemaining / 60).toString().padStart(2, '0');
+      const s = (timerRemaining % 60).toString().padStart(2, '0');
+      timeDisplay.innerText = `${m}:${s}`;
+    }
+
+    function tickTimer() {
+      if (timerRemaining > 0) {
+        timerRemaining--;
+        updateTimerDisplay();
+      } else {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        timerBtnText.innerText = 'Start Flow';
+        timerBtnIcon.setAttribute('data-lucide', 'play');
+        lucide.createIcons();
+        playChimeAlert();
+      }
+    }
+
+    function playChimeAlert() {
+      if (!audioCtx) initAudio();
+      const chime = audioCtx.createOscillator();
+      const chimeGain = audioCtx.createGain();
+      chime.type = 'sine';
+      chime.frequency.setValueAtTime(528, audioCtx.currentTime); // 528Hz Solfeggio frequency
+      chimeGain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+      chimeGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 3);
+      chime.connect(chimeGain);
+      chimeGain.connect(audioCtx.destination);
+      chime.start();
+      chime.stop(audioCtx.currentTime + 3.1);
+    }
+
+    btnToggleTimer.addEventListener('click', () => {
+      if (!isTimerRunning) {
+        isTimerRunning = true;
+        timerInterval = setInterval(tickTimer, 1000);
+        timerBtnText.innerText = 'Pause';
+        timerBtnIcon.setAttribute('data-lucide', 'pause');
+      } else {
+        isTimerRunning = false;
+        clearInterval(timerInterval);
+        timerBtnText.innerText = 'Resume';
+        timerBtnIcon.setAttribute('data-lucide', 'play');
+      }
+      lucide.createIcons();
+    });
+
+    btnResetTimer.addEventListener('click', () => {
+      clearInterval(timerInterval);
+      isTimerRunning = false;
+      timerRemaining = timerDuration;
+      updateTimerDisplay();
+      timerBtnText.innerText = 'Start Flow';
+      timerBtnIcon.setAttribute('data-lucide', 'play');
+      lucide.createIcons();
+    });
+
+    document.getElementById('btnTimer25').addEventListener('click', () => {
+      timerDuration = 25 * 60;
+      timerRemaining = timerDuration;
+      updateTimerDisplay();
+    });
+
+    document.getElementById('btnTimer50').addEventListener('click', () => {
+      timerDuration = 50 * 60;
+      timerRemaining = timerDuration;
+      updateTimerDisplay();
+    });
+
+    // Focus Task Matrix Logic
+    const taskForm = document.getElementById('taskForm');
+    const taskInput = document.getElementById('taskInput');
+    const taskList = document.getElementById('taskList');
+    const taskCount = document.getElementById('taskCount');
+    const metricCompletedTasks = document.getElementById('metricCompletedTasks');
+
+    function renderTasks() {
+      taskList.innerHTML = '';
+      let completedCount = 0;
+
+      tasks.forEach((task, idx) => {
+        if (task.done) completedCount++;
+        const li = document.createElement('li');
+        li.className = `flex items-center justify-between p-2 rounded-lg border transition ${task.done ? 'bg-white/5 border-transparent text-slate-500 line-through' : 'bg-cyber-900/60 border-white/5 text-slate-200'}`;
+        li.innerHTML = `
+          <div class="flex items-center gap-2 overflow-hidden">
+            <button onclick="toggleTask(${idx})" class="text-xs hover:text-emerald-400 transition">
+              <i data-lucide="${task.done ? 'check-circle-2' : 'circle'}" class="w-4 h-4 ${task.done ? 'text-emerald-400' : 'text-slate-500'}"></i>
+            </button>
+            <span class="truncate">${task.text}</span>
+          </div>
+          <button onclick="removeTask(${idx})" class="text-slate-500 hover:text-red-400 ml-2">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        taskList.appendChild(li);
+      });
+
+      taskCount.innerText = `${completedCount}/${tasks.length} Done`;
+      metricCompletedTasks.innerText = completedCount;
+      localStorage.setItem('neuroflow_tasks', JSON.stringify(tasks));
+      lucide.createIcons();
+    }
+
+    window.toggleTask = function(index) {
+      tasks[index].done = !tasks[index].done;
+      renderTasks();
+    };
+
+    window.removeTask = function(index) {
+      tasks.splice(index, 1);
+      renderTasks();
+    };
+
+    taskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = taskInput.value.trim();
+      if (!val) return;
+      tasks.push({ text: val, done: false });
+      taskInput.value = '';
+      renderTasks();
+    });
+
+    // UPI Copy Functionality
+    const btnCopyUpi = document.getElementById('btnCopyUpi');
+    const upiIdText = document.getElementById('upiIdText');
+
+    btnCopyUpi.addEventListener('click', () => {
+      navigator.clipboard.writeText(upiIdText.innerText).then(() => {
+        const originalHTML = btnCopyUpi.innerHTML;
+        btnCopyUpi.innerHTML = '<span class="text-[10px] text-emerald-400 font-sans">Copied!</span>';
+        setTimeout(() => {
+          btnCopyUpi.innerHTML = originalHTML;
+          lucide.createIcons();
+        }, 2000);
+      });
+    });
+
+    // Initial setup
+    renderTasks();
+    updateTimerDisplay();
+  </script>
+</body>
+</html>
