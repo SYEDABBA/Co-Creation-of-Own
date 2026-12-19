@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AuraWave &bull; Focus &amp; Ambient Sanctuary</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"Space Grotesk"', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              900: '#134e4a'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-panel-glow {
+      box-shadow: 0 0 40px -10px rgba(20, 184, 166, 0.15);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.6; }
+      50% { transform: scale(1.1); opacity: 0.2; }
+      100% { transform: scale(0.95); opacity: 0.6; }
+    }
+    .animate-pulse-ring {
+      animation: pulse-ring 8s infinite ease-in-out;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #14b8a6;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(20, 184, 166, 0.8);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-brand-500 selection:text-slate-950">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-slate-800/80 glass-panel sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-brand-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-brand-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" /></svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold font-mono tracking-tight bg-gradient-to-r from-teal-200 to-white bg-clip-text text-transparent">AuraWave</h1>
+          <p class="text-[10px] text-teal-400 font-mono tracking-widest uppercase">Neural Sound &amp; Flow Engine</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="masterAudioBtn" class="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center gap-2 bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 border border-brand-500/30 transition-all duration-300">
+          <span id="masterAudioIndicator" class="h-2 w-2 rounded-full bg-slate-500"></span>
+          <span id="masterAudioLabel">Start Audio Engine</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8">
+    
+    <!-- Left Column: Audio Synthesizers & Visualizer (7 cols) -->
+    <section class="lg:col-span-7 flex flex-col gap-6">
+      
+      <!-- Visualizer & Soundscape Panel -->
+      <div class="glass-panel glass-panel-glow rounded-3xl p-6 relative overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between mb-4 z-10">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-brand-400 font-semibold">Procedural Synthesizer</span>
+            <h2 class="text-xl font-bold">Bio-Acoustic Resonator</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-mono text-slate-400 bg-slate-900/60 px-3 py-1.5 rounded-lg border border-slate-800">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            WebAudio 48kHz
+          </div>
+        </div>
+
+        <!-- Canvas Visualizer -->
+        <div class="relative w-full h-44 rounded-2xl bg-slate-950/80 border border-slate-800/80 overflow-hidden flex items-center justify-center">
+          <canvas id="visualizerCanvas" class="w-full h-full block"></canvas>
+          <div id="canvasOverlayNotice" class="absolute text-xs font-mono text-slate-500 pointer-events-none text-center px-4">
+            Click "Start Audio Engine" above to activate procedural audio synthesizers.
+          </div>
+        </div>
+
+        <!-- Synthesizer Controls Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+          <!-- Binaural Beats Card -->
+          <div class="bg-slate-900/40 p-4 rounded-2xl border border-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-medium text-sm text-slate-200">Binaural Tone</span>
+                <span id="binauralTypeBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand-900/50 text-brand-400 border border-brand-500/20">Alpha (10Hz)</span>
+              </div>
+              <p class="text-xs text-slate-400 mb-4">Synchronizes hemispheres for relaxed concentration.</p>
+            </div>
+            <div class="space-y-3">
+              <select id="binauralPreset" class="w-full bg-slate-800 text-xs rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-brand-500">
+                <option value="alpha">Alpha &bull; 10 Hz (Focus)</option>
+                <option value="theta">Theta &bull; 6 Hz (Deep Flow)</option>
+                <option value="delta">Delta &bull; 2.5 Hz (Restoration)</option>
+                <option value="gamma">Gamma &bull; 40 Hz (Peak Clarity)</option>
+              </select>
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Level</span>
+                  <span id="binauralVolVal">0%</span>
+                </div>
+                <input id="binauralVol" type="range" min="0" max="1" step="0.01" value="0" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+              </div>
+            </div>
+          </div>
+
+          <!-- Rain Synthesis Card -->
+          <div class="bg-slate-900/40 p-4 rounded-2xl border border-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-medium text-sm text-slate-200">Deep Rain</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-950 text-indigo-400 border border-indigo-800/40">Filtered White</span>
+              </div>
+              <p class="text-xs text-slate-400 mb-4">Procedural rainfall node filtered through low-pass resonant sweep.</p>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Intensity</span>
+                <span id="rainVolVal">0%</span>
+              </div>
+              <input id="rainVol" type="range" min="0" max="1" step="0.01" value="0" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+            </div>
+          </div>
+
+          <!-- Pink Noise Card -->
+          <div class="bg-slate-900/40 p-4 rounded-2xl border border-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-medium text-sm text-slate-200">Pink Atmosphere</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950 text-rose-400 border border-rose-800/40">1/f Noise</span>
+              </div>
+              <p class="text-xs text-slate-400 mb-4">Equally distributed octave acoustic masking for auditory silence.</p>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Volume</span>
+                <span id="pinkVolVal">0%</span>
+              </div>
+              <input id="pinkVol" type="range" min="0" max="1" step="0.01" value="0" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flow Breathwork Guide -->
+      <div class="glass-panel rounded-3xl p-6 flex flex-col md:flex-row items-center gap-6">
+        <div class="relative flex items-center justify-center w-36 h-36 flex-shrink-0">
+          <div id="breathCircleHalo" class="absolute inset-0 rounded-full bg-brand-500/20 animate-pulse-ring"></div>
+          <div id="breathCircle" class="w-24 h-24 rounded-full bg-gradient-to-tr from-brand-600 to-teal-400 flex items-center justify-center shadow-xl shadow-teal-500/30 transition-all duration-[4000ms] ease-in-out transform scale-75">
+            <span id="breathTimerLabel" class="text-xs font-mono font-bold text-slate-950">Inhale</span>
+          </div>
+        </div>
+        <div class="flex-1 text-center md:text-left">
+          <span class="text-xs font-mono uppercase tracking-wider text-teal-400 font-semibold">Autonomic Regulator</span>
+          <h3 class="text-lg font-bold text-white">4-7-8 Deep Sync Breathwork</h3>
+          <p class="text-xs text-slate-400 mt-1 mb-4">Inhale for 4s, hold steady for 7s, exhale slowly for 8s. Synchronizes heart rate variability (HRV) with soundscapes.</p>
+          <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+            <button id="toggleBreathBtn" class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-teal-300 border border-teal-500/30 transition">
+              Start Breathing Pacer
+            </button>
+            <span id="breathPhaseDetails" class="text-xs font-mono text-slate-400 px-3 py-1.5 bg-slate-900/60 rounded-xl border border-slate-800">Status: Idle</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Flow State Task Matrix & Pomodoro (5 cols) -->
+    <section class="lg:col-span-5 flex flex-col gap-6">
+      
+      <!-- Pomodoro Session Tracker -->
+      <div class="glass-panel rounded-3xl p-6">
+        <div class="flex justify-between items-center mb-4">
+          <span class="text-xs font-mono uppercase tracking-wider text-brand-400 font-semibold">Sprint Timer</span>
+          <div class="flex gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-800 text-xs font-mono">
+            <button class="pomo-mode-btn px-2.5 py-1 rounded-lg text-brand-400 bg-brand-900/40 font-semibold" data-time="1500">25m</button>
+            <button class="pomo-mode-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white" data-time="3000">50m</button>
+            <button class="pomo-mode-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white" data-time="300">5m</button>
+          </div>
+        </div>
+        <div class="text-center my-4">
+          <div id="timerDisplay" class="text-5xl font-mono font-bold tracking-tight text-white">25:00</div>
+          <p id="timerModeStatus" class="text-xs text-slate-400 mt-1 uppercase tracking-widest font-mono">Deep Work Focus Session</p>
+        </div>
+        <div class="flex gap-2">
+          <button id="pomoStartBtn" class="flex-1 py-2.5 bg-brand-500 hover:bg-brand-400 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition">
+            Start Focus
+          </button>
+          <button id="pomoResetBtn" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs uppercase tracking-wider transition border border-slate-700">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Priority Flow Matrix Task Queue -->
+      <div class="glass-panel rounded-3xl p-6 flex flex-col flex-1">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-brand-400 font-semibold">Focus Pipeline</span>
+            <h3 class="text-base font-bold text-white">Priority Action Items</h3>
+          </div>
+          <span id="taskCountBadge" class="text-xs font-mono bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700">0 Active</span>
+        </div>
+
+        <!-- Task Input -->
+        <form id="taskForm" class="flex gap-2 mb-4">
+          <input id="taskInput" type="text" placeholder="What is your immediate focus goal?" required class="flex-1 bg-slate-900/90 text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-brand-400 placeholder-slate-500">
+          <button type="submit" class="px-4 py-2.5 bg-slate-800 hover:bg-brand-500 hover:text-slate-950 text-white rounded-xl text-xs font-bold transition flex items-center justify-center border border-slate-700">
+            Add
+          </button>
+        </form>
+
+        <!-- Task List Container -->
+        <div id="taskList" class="space-y-2 flex-1 overflow-y-auto max-h-60 pr-1">
+          <!-- Dynamic Task Items -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- CAUSE-DRIVEN CHARITY & SUPPORT SECTION (Strictly non-affiliate, pure philanthropic impact) -->
+  <footer class="mt-12 border-t border-slate-800 bg-slate-950/90 py-10 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-5xl mx-auto glass-panel p-6 sm:p-8 rounded-3xl border border-teal-500/20 shadow-2xl relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-60 h-60 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+        <div class="flex-1 text-center md:text-left">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-950/80 border border-teal-500/30 text-teal-400 text-xs font-mono mb-3">
+            <span class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></span>
+            Humanitarian Impact Pledge
+          </div>
+          <h3 class="text-xl font-bold text-white tracking-tight">Cancer Patient Care &amp; Child Education Initiative</h3>
+          <p class="text-xs text-slate-300 mt-2 max-w-xl leading-relaxed">
+            <strong class="text-teal-300 font-semibold">95% of all contributions go directly towards Cancer Patient Support &amp; School Education Initiatives</strong> (5% retained for server maintenance). Your generous support directly sponsors vital chemotherapeutic medicines and foundational learning supplies for disadvantaged students.
+          </p>
+          <div class="mt-4 flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs font-mono text-slate-400">
+            <div class="flex items-center gap-2 bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800">
+              <span class="text-slate-500">Beneficiary:</span>
+              <span class="font-bold text-slate-200">ASKAR ALI</span>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800">
+              <span class="text-slate-500">UPI ID:</span>
+              <span class="font-bold text-brand-400">donation1@postbank</span>
+              <button id="copyUpiBtn" title="Copy UPI ID" class="ml-1 text-slate-400 hover:text-white transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+              </button>
+              <span id="copyToast" class="hidden text-[10px] text-teal-300 font-sans">Copied!</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Direct UPI QR Code Container -->
+        <div class="flex flex-col items-center bg-white p-3 rounded-2xl shadow-xl flex-shrink-0">
+          <img 
+            src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause" 
+            alt="Direct UPI Donation QR Code" 
+            class="w-32 h-32 block rounded-lg"
+            loading="lazy"
+          />
+          <span class="text-[10px] font-mono font-bold text-slate-800 mt-1 uppercase tracking-wider">Scan &bull; Direct UPI</span>
+        </div>
+      </div>
+      
+      <div class="mt-6 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 font-mono">
+        <span>Zero advertisement networks &bull; 100% direct community empowerment</span>
+        <span class="mt-2 sm:mt-0">YUGRAAL Co-Creator Platform &bull; Global Giving</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Client Script Logic -->
+  <script>
+    // Audio Context & Nodes State
+    let audioCtx = null;
+    let isAudioRunning = false;
+    
+    // Nodes
+    let binauralOscLeft = null;
+    let binauralOscRight = null;
+    let binauralGain = null;
+    let rainNode = null;
+    let rainGain = null;
+    let pinkNode = null;
+    let pinkGain = null;
+    let analyser = null;
+
+    const masterAudioBtn = document.getElementById('masterAudioBtn');
+    const masterAudioIndicator = document.getElementById('masterAudioIndicator');
+    const masterAudioLabel = document.getElementById('masterAudioLabel');
+    const canvasOverlayNotice = document.getElementById('canvasOverlayNotice');
+    const canvas = document.getElementById('visualizerCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Frequency presets for binaural base
+    const BASE_FREQ = 216;
+    const BINAURAL_MODES = {
+      alpha: 10,   // 10 Hz beat
+      theta: 6,    // 6 Hz beat
+      delta: 2.5,  // 2.5 Hz beat
+      gamma: 40    // 40 Hz beat
+    };
+    let currentBinauralMode = 'alpha';
+
+    function initAudioContext() {
+      if (audioCtx) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+
+      // Master Analyser
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.connect(audioCtx.destination);
+
+      // 1. Binaural Beats Setup (Stereo Split)
+      const merger = audioCtx.createChannelMerger(2);
+      binauralGain = audioCtx.createGain();
+      binauralGain.gain.setValueAtTime(0, audioCtx.currentTime);
+
+      binauralOscLeft = audioCtx.createOscillator();
+      binauralOscRight = audioCtx.createOscillator();
+      binauralOscLeft.type = 'sine';
+      binauralOscRight.type = 'sine';
+
+      updateBinauralFrequencies();
+
+      binauralOscLeft.connect(merger, 0, 0); // Left ear
+      binauralOscRight.connect(merger, 0, 1); // Right ear
+      merger.connect(binauralGain);
+      binauralGain.connect(analyser);
+
+      binauralOscLeft.start();
+      binauralOscRight.start();
+
+      // 2. Rain Procedural Synthesis (White noise + resonant low pass)
+      const bufferSize = audioCtx.sampleRate * 2;
+      const whiteBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = whiteBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+      rainNode = audioCtx.createBufferSource();
+      rainNode.buffer = whiteBuffer;
+      rainNode.loop = true;
+
+      const rainFilter = audioCtx.createBiquadFilter();
+      rainFilter.type = 'lowpass';
+      rainFilter.frequency.setValueAtTime(850, audioCtx.currentTime);
+      rainFilter.Q.setValueAtTime(3, audioCtx.currentTime);
+
+      rainGain = audioCtx.createGain();
+      rainGain.gain.setValueAtTime(0, audioCtx.currentTime);
+
+      rainNode.connect(rainFilter);
+      rainFilter.connect(rainGain);
+      rainGain.connect(analyser);
+      rainNode.start();
+
+      // 3. Pink Noise Generator
+      const pinkBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const pOut = pinkBuffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        pOut[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+        b6 = white * 0.115926;
+      }
+      pinkNode = audioCtx.createBufferSource();
+      pinkNode.buffer = pinkBuffer;
+      pinkNode.loop = true;
+
+      pinkGain = audioCtx.createGain();
+      pinkGain.gain.setValueAtTime(0, audioCtx.currentTime);
+
+      pinkNode.connect(pinkGain);
+      pinkGain.connect(analyser);
+      pinkNode.start();
+
+      drawVisualizer();
+    }
+
+    function updateBinauralFrequencies() {
+      if (!binauralOscLeft || !binauralOscRight) return;
+      const diff = BINAURAL_MODES[currentBinauralMode] || 10;
+      binauralOscLeft.frequency.setValueAtTime(BASE_FREQ, audioCtx.currentTime);
+      binauralOscRight.frequency.setValueAtTime(BASE_FREQ + diff, audioCtx.currentTime);
+    }
+
+    masterAudioBtn.addEventListener('click', async () => {
+      if (!audioCtx) {
+        initAudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+      
+      isAudioRunning = !isAudioRunning;
+      if (isAudioRunning) {
+        masterAudioIndicator.classList.remove('bg-slate-500');
+        masterAudioIndicator.classList.add('bg-brand-400', 'animate-ping');
+        masterAudioLabel.textContent = 'Audio Engine Active';
+        canvasOverlayNotice.classList.add('hidden');
+
+        // Apply default levels if zero
+        if (parseFloat(document.getElementById('binauralVol').value) === 0 &&
+            parseFloat(document.getElementById('rainVol').value) === 0 &&
+            parseFloat(document.getElementById('pinkVol').value) === 0) {
+          document.getElementById('binauralVol').value = 0.35;
+          document.getElementById('binauralVolVal').textContent = '35%';
+          binauralGain.gain.setTargetAtTime(0.35, audioCtx.currentTime, 0.05);
+        }
+      } else {
+        masterAudioIndicator.classList.remove('bg-brand-400', 'animate-ping');
+        masterAudioIndicator.classList.add('bg-slate-500');
+        masterAudioLabel.textContent = 'Resume Audio Engine';
+        audioCtx.suspend();
+      }
+    });
+
+    // Binaural Controls
+    document.getElementById('binauralPreset').addEventListener('change', (e) => {
+      currentBinauralMode = e.target.value;
+      const badge = document.getElementById('binauralTypeBadge');
+      if (currentBinauralMode === 'alpha') badge.textContent = 'Alpha (10Hz)';
+      if (currentBinauralMode === 'theta') badge.textContent = 'Theta (6Hz)';
+      if (currentBinauralMode === 'delta') badge.textContent = 'Delta (2.5Hz)';
+      if (currentBinauralMode === 'gamma') badge.textContent = 'Gamma (40Hz)';
+      updateBinauralFrequencies();
+    });
+
+    document.getElementById('binauralVol').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById('binauralVolVal').textContent = Math.round(val * 100) + '%';
+      if (binauralGain && audioCtx) {
+        binauralGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
+      }
+    });
+
+    // Rain Controls
+    document.getElementById('rainVol').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById('rainVolVal').textContent = Math.round(val * 100) + '%';
+      if (rainGain && audioCtx) {
+        rainGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
+      }
+    });
+
+    // Pink Noise Controls
+    document.getElementById('pinkVol').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById('pinkVolVal').textContent = Math.round(val * 100) + '%';
+      if (pinkGain && audioCtx) {
+        pinkGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
+      }
+    });
+
+    // Visualizer Canvas Animation
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function drawVisualizer() {
+      requestAnimationFrame(drawVisualizer);
+      if (!analyser) return;
+
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      analyser.getByteFrequencyData(dataArray);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const barWidth = (canvas.width / bufferLength) * 1.8;
+      let x = 0;
+
+      for (let i = 0; i < bufferLength; i++) {
+        const barHeight = (dataArray[i] / 255) * canvas.height * 0.85;
+        const grad = ctx.createLinearGradient(0, canvas.height, 0, 0);
+        grad.addColorStop(0, 'rgba(20, 184, 166, 0.1)');
+        grad.addColorStop(0.5, 'rgba(20, 184, 166, 0.5)');
+        grad.addColorStop(1, 'rgba(94, 234, 212, 0.9)');
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
+        x += barWidth + 1;
+      }
+    }
+
+    // 4-7-8 Breathing Machine Logic
+    const toggleBreathBtn = document.getElementById('toggleBreathBtn');
+    const breathCircle = document.getElementById('breathCircle');
+    const breathTimerLabel = document.getElementById('breathTimerLabel');
+    const breathPhaseDetails = document.getElementById('breathPhaseDetails');
+    let isBreathingActive = false;
+    let breathStepTimeout = null;
+
+    function runBreathCycle() {
+      if (!isBreathingActive) return;
+      // Phase 1: Inhale 4s
+      breathTimerLabel.textContent = 'Inhale';
+      breathPhaseDetails.textContent = 'Inhale through nose (4s)';
+      breathCircle.style.transitionDuration = '4000ms';
+      breathCircle.style.transform = 'scale(1.25)';
+      
+      breathStepTimeout = setTimeout(() => {
+        if (!isBreathingActive) return;
+        // Phase 2: Hold 7s
+        breathTimerLabel.textContent = 'Hold';
+        breathPhaseDetails.textContent = 'Hold breath gently (7s)';
+        breathStepTimeout = setTimeout(() => {
+          if (!isBreathingActive) return;
+          // Phase 3: Exhale 8s
+          breathTimerLabel.textContent = 'Exhale';
+          breathPhaseDetails.textContent = 'Exhale via mouth (8s)';
+          breathCircle.style.transitionDuration = '8000ms';
+          breathCircle.style.transform = 'scale(0.75)';
+          
+          breathStepTimeout = setTimeout(() => {
+            if (isBreathingActive) runBreathCycle();
+          }, 8000);
+        }, 7000);
+      }, 4000);
+    }
+
+    toggleBreathBtn.addEventListener('click', () => {
+      isBreathingActive = !isBreathingActive;
+      if (isBreathingActive) {
+        toggleBreathBtn.textContent = 'Stop Breathing Pacer';
+        toggleBreathBtn.classList.add('bg-rose-950', 'text-rose-300', 'border-rose-700');
+        runBreathCycle();
+      } else {
+        clearTimeout(breathStepTimeout);
+        toggleBreathBtn.textContent = 'Start Breathing Pacer';
+        toggleBreathBtn.classList.remove('bg-rose-950', 'text-rose-300', 'border-rose-700');
+        breathTimerLabel.textContent = 'Ready';
+        breathPhaseDetails.textContent = 'Status: Idle';
+        breathCircle.style.transform = 'scale(0.75)';
+      }
+    });
+
+    // Focus Timer (Pomodoro)
+    let pomoTime = 1500;
+    let currentTimerDuration = 1500;
+    let pomoInterval = null;
+    let isTimerRunning = false;
+    const timerDisplay = document.getElementById('timerDisplay');
+    const pomoStartBtn = document.getElementById('pomoStartBtn');
+    const pomoResetBtn = document.getElementById('pomoResetBtn');
+    const pomoModeBtns = document.querySelectorAll('.pomo-mode-btn');
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(pomoTime / 60);
+      const secs = pomoTime % 60;
+      timerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    pomoModeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        pomoModeBtns.forEach(b => {
+          b.classList.remove('bg-brand-900/40', 'text-brand-400', 'font-semibold');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.add('bg-brand-900/40', 'text-brand-400', 'font-semibold');
+        btn.classList.remove('text-slate-400');
+
+        clearInterval(pomoInterval);
+        isTimerRunning = false;
+        pomoStartBtn.textContent = 'Start Focus';
+        pomoStartBtn.classList.remove('bg-amber-500');
+        pomoStartBtn.classList.add('bg-brand-500');
+
+        currentTimerDuration = parseInt(btn.dataset.time);
+        pomoTime = currentTimerDuration;
+        updateTimerDisplay();
+      });
+    });
+
+    pomoStartBtn.addEventListener('click', () => {
+      if (!isTimerRunning) {
+        isTimerRunning = true;
+        pomoStartBtn.textContent = 'Pause';
+        pomoStartBtn.classList.remove('bg-brand-500');
+        pomoStartBtn.classList.add('bg-amber-500');
+
+        pomoInterval = setInterval(() => {
+          if (pomoTime > 0) {
+            pomoTime--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(pomoInterval);
+            isTimerRunning = false;
+            pomoStartBtn.textContent = 'Start Focus';
+            alert('Focus session complete. Take a moment to breathe.');
+            pomoTime = currentTimerDuration;
+            updateTimerDisplay();
+          }
+        }, 1000);
+      } else {
+        clearInterval(pomoInterval);
+        isTimerRunning = false;
+        pomoStartBtn.textContent = 'Resume Focus';
+        pomoStartBtn.classList.remove('bg-amber-500');
+        pomoStartBtn.classList.add('bg-brand-500');
+      }
+    });
+
+    pomoResetBtn.addEventListener('click', () => {
+      clearInterval(pomoInterval);
+      isTimerRunning = false;
+      pomoStartBtn.textContent = 'Start Focus';
+      pomoStartBtn.classList.remove('bg-amber-500');
+      pomoStartBtn.classList.add('bg-brand-500');
+      pomoTime = currentTimerDuration;
+      updateTimerDisplay();
+    });
+
+    // Task Pipeline Logic
+    const taskForm = document.getElementById('taskForm');
+    const taskInput = document.getElementById('taskInput');
+    const taskList = document.getElementById('taskList');
+    const taskCountBadge = document.getElementById('taskCountBadge');
+    let tasks = JSON.parse(localStorage.getItem('aurawave_tasks') || '[]');
+
+    function saveAndRenderTasks() {
+      localStorage.setItem('aurawave_tasks', JSON.stringify(tasks));
+      taskList.innerHTML = '';
+      const activeCount = tasks.filter(t => !t.completed).length;
+      taskCountBadge.textContent = `${activeCount} Active`;
+
+      if (tasks.length === 0) {
+        taskList.innerHTML = `<div class="text-center py-6 text-slate-500 text-xs font-mono">No current sprint tasks. Enter a goal above.</div>`;
+        return;
+      }
+
+      tasks.forEach((task, index) => {
+        const item = document.createElement('div');
+        item.className = `flex items-center justify-between p-3 rounded-xl border transition ${task.completed ? 'bg-slate-900/30 border-slate-800 text-slate-500 line-through' : 'bg-slate-900/80 border-slate-800 text-slate-200'}`;
+        item.innerHTML = `
+          <div class="flex items-center gap-3 overflow-hidden pr-2">
+            <button class="task-toggle-btn w-4 h-4 rounded-md border ${task.completed ? 'bg-teal-500 border-teal-500' : 'border-slate-600'} flex items-center justify-center">
+              ${task.completed ? '<svg class="w-3 h-3 text-slate-950 font-bold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>' : ''}
+            </button>
+            <span class="text-xs truncate">${escapeHtml(task.text)}</span>
+          </div>
+          <button class="task-del-btn text-slate-500 hover:text-rose-400 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        `;
+
+        item.querySelector('.task-toggle-btn').addEventListener('click', () => {
+          tasks[index].completed = !tasks[index].completed;
+          saveAndRenderTasks();
+        });
+
+        item.querySelector('.task-del-btn').addEventListener('click', () => {
+          tasks.splice(index, 1);
+          saveAndRenderTasks();
+        });
+
+        taskList.appendChild(item);
+      });
+    }
+
+    function escapeHtml(string) {
+      const div = document.createElement('div');
+      div.innerText = string;
+      return div.innerHTML;
+    }
+
+    taskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = taskInput.value.trim();
+      if (!val) return;
+      tasks.unshift({ text: val, completed: false });
+      taskInput.value = '';
+      saveAndRenderTasks();
+    });
+
+    // Charity UPI Copy Handler
+    document.getElementById('copyUpiBtn').addEventListener('click', () => {
+      const upiId = 'donation1@postbank';
+      navigator.clipboard.writeText(upiId).then(() => {
+        const toast = document.getElementById('copyToast');
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 2000);
+      });
+    });
+
+    // Initial state setup
+    saveAndRenderTasks();
+    updateTimerDisplay();
+  </script>
+</body>
+</html>
