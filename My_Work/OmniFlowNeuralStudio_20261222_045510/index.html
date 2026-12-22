@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniFlow // Neural Deep Work Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 400: '#38bdf8', 500: '#0284c7', 600: '#0369a1' },
+            neon: { purple: '#c084fc', emerald: '#34d399', amber: '#fbbf24' }
+          },
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes pulse-slow {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.03); opacity: 1; }
+    }
+    .animate-glow { animation: pulse-slow 4s ease-in-out infinite; }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.2); border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.5); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-brand-500 selection:text-white relative overflow-x-hidden">
+
+  <!-- Subtle Ambient Background Glows -->
+  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <div class="absolute -top-40 -left-40 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/3 -right-40 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl"></div>
+    <div class="absolute -bottom-40 left-1/3 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl"></div>
+  </div>
+
+  <!-- Top Header Navigation -->
+  <header class="sticky top-0 z-40 border-b border-white/5 bg-slate-950/80 backdrop-blur-md px-6 py-3.5 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight text-white flex items-center space-x-2">
+          <span>OmniFlow</span>
+          <span class="text-[10px] font-mono tracking-widest uppercase bg-cyan-950/80 text-cyan-400 border border-cyan-800/60 px-2 py-0.5 rounded-full">Studio v2.4</span>
+        </h1>
+      </div>
+    </div>
+    <div class="flex items-center space-x-4 text-xs">
+      <div id="live-clock" class="font-mono text-slate-400 hidden sm:block">00:00:00 UTC</div>
+      <span class="h-4 w-px bg-slate-800 hidden sm:block"></span>
+      <div class="flex items-center space-x-1.5 text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2.5 py-1 rounded-full">
+        <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="font-medium tracking-wide uppercase text-[11px]">Engine Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Grid -->
+  <main class="relative z-10 flex-1 max-w-7xl mx-auto w-full p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Flow Timer & Neural Synthesizer (5 Cols) -->
+    <div class="lg:col-span-5 flex flex-col space-y-6">
+      
+      <!-- Pomodoro Flow Timer -->
+      <div class="glass-panel rounded-2xl p-6 relative overflow-hidden">
+        <div class="flex justify-between items-center mb-6">
+          <span class="text-xs font-mono tracking-wider text-slate-400 uppercase">Focus Rhythm</span>
+          <div class="flex space-x-1 bg-slate-900/90 p-1 rounded-lg border border-white/5">
+            <button onclick="setTimerMode('focus')" id="btn-mode-focus" class="px-2.5 py-1 rounded-md text-xs font-medium bg-brand-500 text-white transition">Focus</button>
+            <button onclick="setTimerMode('short')" id="btn-mode-short" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition">Rest (5m)</button>
+            <button onclick="setTimerMode('long')" id="btn-mode-long" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition">Break (15m)</button>
+          </div>
+        </div>
+
+        <!-- Circular Timer Visualization -->
+        <div class="relative flex items-center justify-center my-4">
+          <svg class="w-56 h-56 transform -rotate-90">
+            <circle cx="112" cy="112" r="96" stroke="currentColor" stroke-width="6" class="text-slate-800" fill="transparent" />
+            <circle id="timer-ring" cx="112" cy="112" r="96" stroke="currentColor" stroke-width="7" class="text-cyan-400 transition-all duration-500" fill="transparent" stroke-dasharray="603.18" stroke-dashoffset="0" stroke-linecap="round" />
+          </svg>
+          <div class="absolute flex flex-col items-center">
+            <div id="timer-display" class="text-5xl font-mono font-bold tracking-tight text-white">25:00</div>
+            <span id="timer-session-label" class="text-xs font-mono uppercase tracking-widest text-slate-400 mt-1">Deep Phase</span>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex items-center justify-center space-x-4 mt-6">
+          <button id="btn-timer-toggle" onclick="toggleTimer()" class="w-32 py-2.5 px-4 rounded-xl font-medium text-sm bg-gradient-to-r from-cyan-500 to-brand-500 hover:from-cyan-400 hover:to-brand-400 text-white shadow-lg shadow-cyan-500/20 active:scale-95 transition flex items-center justify-center space-x-2">
+            <span id="timer-btn-text">Start Session</span>
+          </button>
+          <button onclick="resetTimer()" class="p-2.5 rounded-xl border border-white/10 hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Reset">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Algorithmic Web Audio Synth Panel -->
+      <div class="glass-panel rounded-2xl p-6">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h2 class="text-sm font-semibold text-white tracking-wide">Neural Sound Generator</h2>
+            <p class="text-xs text-slate-400">Real-time synthetic frequencies (Zero external audio)</p>
+          </div>
+          <button id="audio-master-toggle" onclick="toggleAllAudio()" class="text-xs px-2.5 py-1 rounded-lg border border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/10 transition">
+            Activate Engine
+          </button>
+        </div>
+
+        <div class="space-y-4 pt-2">
+          <!-- Binaural Alpha Wave -->
+          <div class="bg-slate-900/60 p-3 rounded-xl border border-white/5 flex flex-col space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-medium text-slate-300 flex items-center space-x-2">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                <span>432Hz + 10Hz Alpha Waves</span>
+              </span>
+              <span id="binaural-val" class="font-mono text-slate-400">0%</span>
+            </div>
+            <input type="range" min="0" max="100" value="0" id="slider-binaural" oninput="updateSound('binaural', this.value)" class="w-full accent-cyan-400 bg-slate-800 rounded-lg h-1.5 cursor-pointer" />
+          </div>
+
+          <!-- Deep Brown Noise -->
+          <div class="bg-slate-900/60 p-3 rounded-xl border border-white/5 flex flex-col space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-medium text-slate-300 flex items-center space-x-2">
+                <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+                <span>Brownian Noise (Focus)</span>
+              </span>
+              <span id="brown-val" class="font-mono text-slate-400">0%</span>
+            </div>
+            <input type="range" min="0" max="100" value="0" id="slider-brown" oninput="updateSound('brown', this.value)" class="w-full accent-purple-400 bg-slate-800 rounded-lg h-1.5 cursor-pointer" />
+          </div>
+
+          <!-- Generative Rain Synth -->
+          <div class="bg-slate-900/60 p-3 rounded-xl border border-white/5 flex flex-col space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-medium text-slate-300 flex items-center space-x-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>Synthetic Rainfall</span>
+              </span>
+              <span id="rain-val" class="font-mono text-slate-400">0%</span>
+            </div>
+            <input type="range" min="0" max="100" value="0" id="slider-rain" oninput="updateSound('rain', this.value)" class="w-full accent-emerald-400 bg-slate-800 rounded-lg h-1.5 cursor-pointer" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Priority Task Stream & Scratchpad (7 Cols) -->
+    <div class="lg:col-span-7 flex flex-col space-y-6">
+      
+      <!-- Priority Work Stream -->
+      <div class="glass-panel rounded-2xl p-6 flex flex-col h-[340px]">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Session Priorities</h2>
+            <p class="text-xs text-slate-400">High-leverage tasks for this block</p>
+          </div>
+          <span id="task-counter" class="text-xs font-mono text-cyan-400 bg-cyan-950/60 border border-cyan-800/40 px-2 py-0.5 rounded">0/0 Done</span>
+        </div>
+
+        <!-- Input bar -->
+        <form onsubmit="addTask(event)" class="flex space-x-2 mb-3">
+          <input id="task-input" type="text" placeholder="Add high-impact objective..." class="flex-1 bg-slate-900/90 border border-white/10 rounded-xl px-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition" />
+          <select id="task-priority" class="bg-slate-900/90 border border-white/10 text-xs text-slate-300 rounded-xl px-3 focus:outline-none focus:border-cyan-500 cursor-pointer">
+            <option value="p1">P1 - Critical</option>
+            <option value="p2">P2 - Normal</option>
+            <option value="p3">P3 - Minor</option>
+          </select>
+          <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 rounded-xl text-sm font-medium border border-cyan-500/30 transition">+ Add</button>
+        </form>
+
+        <!-- Task List -->
+        <div id="task-list" class="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Scratchpad & Cognitive Ledger -->
+      <div class="glass-panel rounded-2xl p-6 flex flex-col flex-1 min-h-[300px]">
+        <div class="flex justify-between items-center mb-3">
+          <div class="flex items-center space-x-2">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            <h2 class="text-sm font-semibold text-white">Thought Cache</h2>
+          </div>
+          <div class="flex items-center space-x-2 text-xs font-mono text-slate-400">
+            <span id="char-count">0 words</span>
+            <button onclick="clearScratchpad()" class="hover:text-red-400 transition">Clear</button>
+          </div>
+        </div>
+        <textarea id="scratchpad" oninput="saveScratchpad()" placeholder="Unload sudden insights, mental tangents, or snippets here to keep working memory clean..." class="w-full flex-1 bg-slate-900/60 border border-white/5 rounded-xl p-3.5 text-sm font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500/50 resize-none custom-scrollbar"></textarea>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- CAUSE-DRIVEN CHARITY & SUPPORT SECTION (Strictly Ad-Free & Verified) -->
+  <footer class="relative z-20 mt-12 border-t border-white/10 bg-slate-950/90 backdrop-blur-xl py-10 px-4 sm:px-6">
+    <div class="max-w-4xl mx-auto glass-panel rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl relative overflow-hidden">
+      <div class="absolute -top-12 -right-12 w-48 h-48 bg-rose-500/10 rounded-full blur-2xl pointer-events-none"></div>
+      
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+        <!-- Cause Details -->
+        <div class="flex-1 space-y-3 text-center md:text-left">
+          <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-rose-950/60 border border-rose-700/50 text-rose-300 text-xs font-semibold tracking-wide">
+            <svg class="w-3.5 h-3.5 text-rose-400" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" />
+            </svg>
+            <span>YUGRAAL Humanitarian Initiative</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-bold text-white tracking-tight">Pledge for Healing & Knowledge</h3>
+          <p class="text-sm text-slate-300 leading-relaxed font-normal">
+            <strong class="text-white font-semibold">95% of all contributions go directly towards Cancer Patient Support & School Education Initiatives</strong> (5% retained for server maintenance).
+          </p>
+          <div class="flex flex-wrap items-center justify-center md:justify-start gap-4 pt-2 text-xs text-slate-300 font-mono">
+            <div class="bg-slate-900 px-3 py-1.5 rounded-lg border border-white/10 flex items-center space-x-2">
+              <span class="text-slate-500 uppercase">Beneficiary:</span>
+              <span class="text-white font-semibold">ASKAR ALI</span>
+            </div>
+            <div class="bg-slate-900 px-3 py-1.5 rounded-lg border border-white/10 flex items-center space-x-2">
+              <span class="text-slate-500 uppercase">UPI:</span>
+              <span id="upi-id" class="text-cyan-400 font-bold select-all">donation1@postbank</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR Code & Action Button -->
+        <div class="flex flex-col items-center space-y-3 bg-slate-900/90 p-4 rounded-xl border border-white/10 shadow-inner flex-shrink-0">
+          <div class="w-32 h-32 bg-white p-1.5 rounded-lg shadow-md flex items-center justify-center">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?data=upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause" alt="UPI QR Code for Charity Support" class="w-full h-full object-contain" />
+          </div>
+          <button onclick="copyUpi()" id="btn-copy-upi" class="w-full py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 rounded-lg text-xs font-mono transition flex items-center justify-center space-x-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span id="copy-text">Copy UPI ID</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="mt-6 text-center text-xs text-slate-600 font-mono">
+      Built with precision &bull; Zero external ads &bull; YUGRAAL Co-Creator
+    </div>
+  </footer>
+
+  <!-- Modular Script Logic -->
+  <script>
+    // Live Clock
+    function updateClock() {
+      const now = new Date();
+      const el = document.getElementById('live-clock');
+      if (el) el.innerText = now.toTimeString().split(' ')[0] + ' UTC';
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // -----------------------------------------------------
+    // 1. FLOW TIMER ENGINE
+    // -----------------------------------------------------
+    let timerDuration = 25 * 60;
+    let timeLeft = timerDuration;
+    let timerInterval = null;
+    let timerRunning = false;
+    let currentMode = 'focus';
+
+    const ring = document.getElementById('timer-ring');
+    const fullDash = 603.18; // 2 * PI * 96
+
+    function setTimerMode(mode) {
+      currentMode = mode;
+      if (timerRunning) toggleTimer();
+      document.querySelectorAll('#btn-mode-focus, #btn-mode-short, #btn-mode-long').forEach(b => {
+        b.classList.remove('bg-brand-500', 'text-white');
+        b.classList.add('text-slate-400');
+      });
+
+      const activeBtn = document.getElementById(`btn-mode-${mode}`);
+      activeBtn.classList.add('bg-brand-500', 'text-white');
+      activeBtn.classList.remove('text-slate-400');
+
+      const label = document.getElementById('timer-session-label');
+      if (mode === 'focus') {
+        timerDuration = 25 * 60;
+        label.innerText = 'Deep Phase';
+      } else if (mode === 'short') {
+        timerDuration = 5 * 60;
+        label.innerText = 'Quick Recharge';
+      } else {
+        timerDuration = 15 * 60;
+        label.innerText = 'Extended Rest';
+      }
+      timeLeft = timerDuration;
+      updateTimerDisplay();
+    }
+
+    function toggleTimer() {
+      const btnText = document.getElementById('timer-btn-text');
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        btnText.innerText = 'Resume';
+      } else {
+        timerRunning = true;
+        btnText.innerText = 'Pause';
+        timerInterval = setInterval(() => {
+          if (timeLeft > 0) {
+            timeLeft--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            btnText.innerText = 'Complete';
+            triggerChime();
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      if (timerRunning) toggleTimer();
+      timeLeft = timerDuration;
+      document.getElementById('timer-btn-text').innerText = 'Start Session';
+      updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+      const secs = (timeLeft % 60).toString().padStart(2, '0');
+      document.getElementById('timer-display').innerText = `${mins}:${secs}`;
+      const progress = (timeLeft / timerDuration);
+      const offset = fullDash - (progress * fullDash);
+      ring.style.strokeDashoffset = offset;
+    }
+
+    function triggerChime() {
+      if (audioCtx) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(528, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 1.5);
+      }
+    }
+
+    // -----------------------------------------------------
+    // 2. SYNTHETIC AUDIO ENGINE (Web Audio API - No externals)
+    // -----------------------------------------------------
+    let audioCtx = null;
+    let oscLeft = null, oscRight = null, binauralGain = null;
+    let brownNode = null, brownGain = null;
+    let rainNode = null, rainGain = null;
+    let audioInitialized = false;
+
+    function initAudio() {
+      if (audioInitialized) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+
+      // A. Binaural 432Hz Carrier with 10Hz Alpha difference
+      const merger = audioCtx.createChannelMerger(2);
+      oscLeft = audioCtx.createOscillator();
+      oscRight = audioCtx.createOscillator();
+      binauralGain = audioCtx.createGain();
+
+      oscLeft.frequency.value = 432;
+      oscRight.frequency.value = 442; // +10Hz = Alpha State
+
+      oscLeft.connect(merger, 0, 0);
+      oscRight.connect(merger, 0, 1);
+      merger.connect(binauralGain);
+      binauralGain.connect(audioCtx.destination);
+      binauralGain.gain.value = 0;
+
+      oscLeft.start();
+      oscRight.start();
+
+      // B. Brownian Noise Buffer
+      const bufferSize = audioCtx.sampleRate * 2;
+      const brownBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = brownBuffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + (0.02 * white)) / 1.02;
+        lastOut = data[i];
+        data[i] *= 3.5; // Gain boost for deep tone
+      }
+      brownNode = audioCtx.createBufferSource();
+      brownNode.buffer = brownBuffer;
+      brownNode.loop = true;
+      brownGain = audioCtx.createGain();
+      brownGain.gain.value = 0;
+      brownNode.connect(brownGain);
+      brownGain.connect(audioCtx.destination);
+      brownNode.start();
+
+      // C. Generative Rain Synthesis (Filtered noise + pink/white)
+      const rainBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const rainData = rainBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        rainData[i] = (Math.random() * 2 - 1) * 0.4;
+      }
+      rainNode = audioCtx.createBufferSource();
+      rainNode.buffer = rainBuffer;
+      rainNode.loop = true;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 850;
+      rainGain = audioCtx.createGain();
+      rainGain.gain.value = 0;
+      rainNode.connect(filter);
+      filter.connect(rainGain);
+      rainGain.connect(audioCtx.destination);
+      rainNode.start();
+
+      audioInitialized = true;
+      document.getElementById('audio-master-toggle').innerText = 'Engine Ready';
+      document.getElementById('audio-master-toggle').classList.add('bg-cyan-500/20');
+    }
+
+    function toggleAllAudio() {
+      initAudio();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function updateSound(type, val) {
+      initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const normalized = parseFloat(val) / 100;
+      
+      if (type === 'binaural') {
+        document.getElementById('binaural-val').innerText = `${val}%`;
+        if (binauralGain) binauralGain.gain.setTargetAtTime(normalized * 0.15, audioCtx.currentTime, 0.05);
+      } else if (type === 'brown') {
+        document.getElementById('brown-val').innerText = `${val}%`;
+        if (brownGain) brownGain.gain.setTargetAtTime(normalized * 0.25, audioCtx.currentTime, 0.05);
+      } else if (type === 'rain') {
+        document.getElementById('rain-val').innerText = `${val}%`;
+        if (rainGain) rainGain.gain.setTargetAtTime(normalized * 0.35, audioCtx.currentTime, 0.05);
+      }
+    }
+
+    // -----------------------------------------------------
+    // 3. TASK SYSTEM
+    // -----------------------------------------------------
+    let tasks = JSON.parse(localStorage.getItem('omniflow_tasks') || '[]');
+
+    function saveTasks() {
+      localStorage.setItem('omniflow_tasks', JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    function addTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('task-input');
+      const priority = document.getElementById('task-priority').value;
+      if (!input.value.trim()) return;
+      tasks.unshift({
+        id: Date.now(),
+        text: input.value.trim(),
+        priority: priority,
+        completed: false
+      });
+      input.value = '';
+      saveTasks();
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+      saveTasks();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks();
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('task-list');
+      container.innerHTML = '';
+      if (tasks.length === 0) {
+        container.innerHTML = `<div class="text-center text-xs text-slate-500 py-8">No tasks queued. Enter a focus item above.</div>`;
+      }
+      let doneCount = 0;
+      tasks.forEach(t => {
+        if (t.completed) doneCount++;
+        const el = document.createElement('div');
+        el.className = `flex items-center justify-between p-2.5 rounded-xl border transition ${t.completed ? 'bg-slate-900/30 border-white/5 opacity-50' : 'bg-slate-900/80 border-white/10'}`;
+        
+        let badge = '<span class="text-[10px] px-1.5 py-0.5 rounded border border-rose-500/40 text-rose-400 bg-rose-950/40">P1</span>';
+        if (t.priority === 'p2') badge = '<span class="text-[10px] px-1.5 py-0.5 rounded border border-amber-500/40 text-amber-400 bg-amber-950/40">P2</span>';
+        if (t.priority === 'p3') badge = '<span class="text-[10px] px-1.5 py-0.5 rounded border border-slate-600 text-slate-400">P3</span>';
+
+        el.innerHTML = `
+          <div class="flex items-center space-x-3 truncate">
+            <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask(${t.id})" class="rounded border-slate-700 bg-slate-800 text-cyan-500 focus:ring-0 cursor-pointer w-4 h-4">
+            <span class="text-xs ${t.completed ? 'line-through text-slate-500' : 'text-slate-200'} font-mono truncate">${t.text}</span>
+            ${badge}
+          </div>
+          <button onclick="deleteTask(${t.id})" class="text-slate-600 hover:text-rose-400 p-1 text-xs transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        `;
+        container.appendChild(el);
+      });
+      document.getElementById('task-counter').innerText = `${doneCount}/${tasks.length} Done`;
+    }
+
+    // -----------------------------------------------------
+    // 4. SCRATCHPAD WITH STORAGE
+    // -----------------------------------------------------
+    const pad = document.getElementById('scratchpad');
+    pad.value = localStorage.getItem('omniflow_scratchpad') || '';
+    updateWordCount();
+
+    function saveScratchpad() {
+      localStorage.setItem('omniflow_scratchpad', pad.value);
+      updateWordCount();
+    }
+
+    function updateWordCount() {
+      const text = pad.value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      document.getElementById('char-count').innerText = `${words} words`;
+    }
+
+    function clearScratchpad() {
+      if (confirm('Clear scratchpad content?')) {
+        pad.value = '';
+        saveScratchpad();
+      }
+    }
+
+    // -----------------------------------------------------
+    // 5. CAUSE & UPI INTERACTION
+    // -----------------------------------------------------
+    function copyUpi() {
+      const upiId = 'donation1@postbank';
+      navigator.clipboard.writeText(upiId).then(() => {
+        const btnText = document.getElementById('copy-text');
+        btnText.innerText = 'Copied to Clipboard!';
+        setTimeout(() => {
+          btnText.innerText = 'Copy UPI ID';
+        }, 2500);
+      }).catch(() => {
+        prompt('Copy UPI ID:', upiId);
+      });
+    }
+
+    // Initial setup
+    renderTasks();
+    updateTimerDisplay();
+  </script>
+</body>
+</html>
