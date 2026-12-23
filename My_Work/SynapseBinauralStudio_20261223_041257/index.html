@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synapse // Neuro-Acoustic Synthesizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              900: '#134e4a'
+            },
+            cyber: {
+              dark: '#07090e',
+              panel: 'rgba(15, 23, 42, 0.75)',
+              border: 'rgba(45, 212, 191, 0.18)'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at 50% 20%, #0f172a 0%, #07090e 100%);
+      min-height: 100vh;
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(45, 212, 191, 0.15);
+    }
+    .glow-hover:hover {
+      box-shadow: 0 0 25px rgba(20, 184, 166, 0.25);
+      border-color: rgba(45, 212, 191, 0.4);
+    }
+    input[type='range'] {
+      accent-color: #2dd4bf;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between selection:bg-brand-500 selection:text-black">
+  <header class="w-full border-b border-brand-900/40 glass-panel sticky top-0 z-50 px-6 py-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-cyan-400 flex items-center justify-center shadow-lg shadow-brand-500/20">
+          <svg class="w-6 h-6 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-wider text-white flex items-center gap-2">
+            SYNAPSE <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-400/30">LAB v3.4</span>
+          </h1>
+          <p class="text-xs text-slate-400 font-mono">Binaural Neuro-Acoustic Workstation</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <button id="masterToggle" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-500 to-teal-400 text-black font-semibold tracking-wide flex items-center gap-2 shadow-lg shadow-brand-500/25 hover:opacity-90 transition-all">
+          <span id="masterIcon">▶</span> <span id="masterText">INITIALIZE AUDIO</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 space-y-8">
+    <div class="glass-panel rounded-2xl p-6 relative overflow-hidden border border-brand-500/20">
+      <div class="flex flex-wrap items-center justify-between pb-4 border-b border-slate-800 gap-4">
+        <div>
+          <h2 class="text-sm uppercase tracking-widest text-brand-400 font-semibold">Neuro-Visualizer Feed</h2>
+          <p class="text-xs text-slate-400">Real-time Fourier Transform Harmonic Analysis</p>
+        </div>
+        <div class="flex items-center gap-4">
+          <span id="activeHzBadge" class="text-xs font-mono px-3 py-1 bg-slate-900 border border-brand-500/30 rounded-lg text-brand-400">STANDBY</span>
+        </div>
+      </div>
+      <canvas id="visualizerCanvas" class="w-full h-40 sm:h-52 mt-4 rounded-xl bg-black/40"></canvas>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="glass-panel rounded-2xl p-6 space-y-5 glow-hover transition-all">
+        <div class="flex justify-between items-center">
+          <h3 class="text-md font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-brand-400 animate-ping"></span> Binaural Brainwave
+          </h3>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="binauralEnable" class="sr-only peer" checked />
+            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-500"></div>
+          </label>
+        </div>
+        <div class="space-y-3">
+          <div class="flex justify-between text-xs text-slate-300">
+            <span>Target Wave Pattern</span>
+            <span id="waveTypeLabel" class="text-brand-400 font-mono">Alpha (10.0 Hz)</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 text-xs font-mono">
+            <button class="wave-btn py-1.5 rounded border border-slate-700 hover:border-brand-400 bg-slate-800/80 transition-all" data-freq="2.5" data-name="Delta">Delta</button>
+            <button class="wave-btn py-1.5 rounded border border-slate-700 hover:border-brand-400 bg-slate-800/80 transition-all" data-freq="6.0" data-name="Theta">Theta</button>
+            <button class="wave-btn active-wave py-1.5 rounded border border-brand-400 bg-brand-500/20 text-brand-300 font-bold" data-freq="10.0" data-name="Alpha">Alpha</button>
+            <button class="wave-btn py-1.5 rounded border border-slate-700 hover:border-brand-400 bg-slate-800/80 transition-all" data-freq="18.0" data-name="Beta">Beta</button>
+            <button class="wave-btn py-1.5 rounded border border-slate-700 hover:border-brand-400 bg-slate-800/80 transition-all" data-freq="40.0" data-name="Gamma">Gamma</button>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs text-slate-300 mb-1">
+            <span>Carrier Frequency</span>
+            <span id="carrierFreqLabel" class="font-mono text-brand-400">220 Hz</span>
+          </div>
+          <input type="range" id="carrierFreq" min="100" max="440" value="220" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs text-slate-300 mb-1">
+            <span>Binaural Amplitude</span>
+            <span id="binauralVolLabel" class="font-mono text-brand-400">70%</span>
+          </div>
+          <input type="range" id="binauralVolume" min="0" max="100" value="70" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-6 space-y-5 glow-hover transition-all">
+        <div class="flex justify-between items-center">
+          <h3 class="text-md font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span> Solfeggio Resonator
+          </h3>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="solfeggioEnable" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-500"></div>
+          </label>
+        </div>
+        <div class="space-y-3">
+          <label class="text-xs text-slate-300 block">Solfeggio Frequency Matrix</label>
+          <select id="solfeggioSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-cyan-300 focus:outline-none focus:border-cyan-400">
+            <option value="174">174 Hz — Pain Relief & Security</option>
+            <option value="285">285 Hz — Cellular Restoration</option>
+            <option value="396">396 Hz — Liberation from Guilt</option>
+            <option value="417">417 Hz — Facilitating Change</option>
+            <option value="432">432 Hz — Natural Harmonic Order</option>
+            <option value="528" selected>528 Hz — DNA Transformation & Miracles</option>
+            <option value="639">639 Hz — Interconnected Relationships</option>
+            <option value="741">741 Hz — Intuition & Expression</option>
+            <option value="852">852 Hz — Returning to Spiritual Order</option>
+            <option value="963">963 Hz — Pure Cosmic Consciousness</option>
+          </select>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs text-slate-300 mb-1">
+            <span>Harmonic Resonance (Volume)</span>
+            <span id="solfeggioVolLabel" class="font-mono text-cyan-400">35%</span>
+          </div>
+          <input type="range" id="solfeggioVolume" min="0" max="100" value="35" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400 leading-relaxed">
+          Pure sine harmonic resonance calculated to balance nervous tension and promote neural coherence.
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-6 space-y-5 glow-hover transition-all">
+        <div class="flex justify-between items-center">
+          <h3 class="text-md font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> Procedural Noise Bed
+          </h3>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="noiseEnable" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+          </label>
+        </div>
+        <div class="space-y-3">
+          <label class="text-xs text-slate-300 block">Color Profile</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button class="noise-btn py-1.5 rounded border border-amber-400/40 bg-amber-500/20 text-amber-300 text-xs font-semibold" data-color="brown">Brown (Deep)</button>
+            <button class="noise-btn py-1.5 rounded border border-slate-700 bg-slate-800/80 text-slate-400 text-xs font-semibold hover:border-slate-500" data-color="pink">Pink (Balanced)</button>
+            <button class="noise-btn py-1.5 rounded border border-slate-700 bg-slate-800/80 text-slate-400 text-xs font-semibold hover:border-slate-500" data-color="white">White (Crisp)</button>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs text-slate-300 mb-1">
+            <span>Sound Masking Level</span>
+            <span id="noiseVolLabel" class="font-mono text-amber-400">25%</span>
+          </div>
+          <input type="range" id="noiseVolume" min="0" max="100" value="25" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs text-slate-300 mb-1">
+            <span>Low-Pass Acoustic Damping</span>
+            <span id="filterLabel" class="font-mono text-amber-400">800 Hz</span>
+          </div>
+          <input type="range" id="noiseFilter" min="200" max="4000" value="800" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-panel rounded-2xl p-6 flex flex-wrap items-center justify-between gap-6">
+      <div class="flex items-center space-x-4">
+        <div class="w-12 h-12 rounded-xl bg-slate-800/80 flex items-center justify-center border border-slate-700">
+          <span class="text-xl">⏱</span>
+        </div>
+        <div>
+          <h4 class="text-sm font-semibold text-white">Integrated Flow-State Timer</h4>
+          <p class="text-xs text-slate-400">Automatic graceful audio fade-out when session finishes</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <button class="timer-preset px-3 py-1.5 text-xs rounded-lg border border-slate-700 hover:border-brand-400 transition-all" data-mins="15">15m</button>
+        <button class="timer-preset px-3 py-1.5 text-xs rounded-lg border border-brand-400/50 bg-brand-500/10 text-brand-300 font-semibold" data-mins="25">25m Pomodoro</button>
+        <button class="timer-preset px-3 py-1.5 text-xs rounded-lg border border-slate-700 hover:border-brand-400 transition-all" data-mins="45">45m Deep Work</button>
+        <span id="timerDisplay" class="text-2xl font-mono font-bold text-white px-4 py-1 rounded-xl bg-black/50 border border-slate-800">25:00</span>
+        <button id="timerStartBtn" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-xs font-semibold uppercase tracking-wider text-white transition-all">Start</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="w-full mt-12 border-t border-slate-800 bg-cyber-dark/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-brand-500/20 bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-brand-950/40 shadow-2xl relative overflow-hidden">
+        <div class="absolute -top-12 -right-12 w-48 h-48 bg-brand-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col lg:flex-row items-center justify-between gap-8">
+          <div class="space-y-3 max-w-2xl text-center lg:text-left">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Direct Philanthropic Mission
+            </div>
+            <h3 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Cancer Patient Support & Child Education Fund</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              95% of all contributions go directly towards Cancer Patient Support & School Education Initiatives (5% retained for server maintenance). Your direct contribution brings life-saving chemotherapy treatment to vulnerable patients and provides books, uniforms, and digital literacy tools for underprivileged school students.
+            </p>
+            <div class="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs font-mono text-slate-300">
+              <span class="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+                Beneficiary: <strong class="text-white font-semibold">ASKAR ALI</strong>
+              </span>
+              <span class="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-2">
+                UPI ID: <strong id="upiCode" class="text-brand-400 font-semibold">donation1@postbank</strong>
+              </span>
+              <button id="copyUpiBtn" class="px-3 py-1.5 rounded-lg bg-brand-500/20 hover:bg-brand-500/40 text-brand-300 border border-brand-400/40 transition-all active:scale-95 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" /></svg>
+                <span id="copyText">Copy UPI ID</span>
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-col items-center bg-black/60 p-4 rounded-2xl border border-brand-500/30 shadow-inner flex-shrink-0">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?data=upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause" alt="Donation QR Code" class="w-32 h-32 rounded-lg bg-white p-1 border border-slate-700" />
+            <span class="mt-2 text-[11px] text-slate-400 font-mono tracking-wider">SCAN VIA ANY UPI APP</span>
+          </div>
+        </div>
+      </div>
+      <div class="mt-6 text-center text-xs text-slate-500">
+        YUGRAAL Open Engine &copy; All generative audio computed client-side via Web Audio API. Zero external trackers.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    let audioCtx = null;
+    let isPlaying = false;
+    let analyser = null;
+    let binauralLeftOsc = null;
+    let binauralRightOsc = null;
+    let binauralGain = null;
+    let solfeggioOsc = null;
+    let solfeggioGain = null;
+    let noiseNode = null;
+    let noiseGain = null;
+    let noiseFilterNode = null;
+    let currentBeatFreq = 10.0;
+    let currentCarrierFreq = 220;
+    let currentNoiseColor = 'brown';
+
+    const masterToggle = document.getElementById('masterToggle');
+    const masterIcon = document.getElementById('masterIcon');
+    const masterText = document.getElementById('masterText');
+    const activeHzBadge = document.getElementById('activeHzBadge');
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.connect(audioCtx.destination);
+      }
+    }
+
+    function setupBinaural() {
+      const merger = audioCtx.createChannelMerger(2);
+      binauralGain = audioCtx.createGain();
+      binauralGain.gain.value = document.getElementById('binauralEnable').checked ? (document.getElementById('binauralVolume').value / 100) * 0.4 : 0;
+
+      binauralLeftOsc = audioCtx.createOscillator();
+      binauralRightOsc = audioCtx.createOscillator();
+      binauralLeftOsc.type = 'sine';
+      binauralRightOsc.type = 'sine';
+
+      binauralLeftOsc.frequency.setValueAtTime(currentCarrierFreq, audioCtx.currentTime);
+      binauralRightOsc.frequency.setValueAtTime(currentCarrierFreq + currentBeatFreq, audioCtx.currentTime);
+
+      binauralLeftOsc.connect(merger, 0, 0);
+      binauralRightOsc.connect(merger, 0, 1);
+
+      merger.connect(binauralGain);
+      binauralGain.connect(analyser);
+
+      binauralLeftOsc.start();
+      binauralRightOsc.start();
+    }
+
+    function setupSolfeggio() {
+      solfeggioGain = audioCtx.createGain();
+      const solfVal = parseFloat(document.getElementById('solfeggioSelect').value);
+      solfeggioGain.gain.value = document.getElementById('solfeggioEnable').checked ? (document.getElementById('solfeggioVolume').value / 100) * 0.35 : 0;
+
+      solfeggioOsc = audioCtx.createOscillator();
+      solfeggioOsc.type = 'sine';
+      solfeggioOsc.frequency.setValueAtTime(solfVal, audioCtx.currentTime);
+
+      solfeggioOsc.connect(solfeggioGain);
+      solfeggioGain.connect(analyser);
+      solfeggioOsc.start();
+    }
+
+    function createNoiseBuffer(color) {
+      const bufferSize = audioCtx.sampleRate * 2;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0.0;
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        if (color === 'white') {
+          data[i] = white * 0.3;
+        } else if (color === 'pink') {
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+          b6 = white * 0.115926;
+        } else {
+          lastOut = (lastOut + 0.02 * white) / 1.02;
+          data[i] = lastOut * 1.5;
+        }
+      }
+      return buffer;
+    }
+
+    function setupNoise() {
+      const buffer = createNoiseBuffer(currentNoiseColor);
+      noiseNode = audioCtx.createBufferSource();
+      noiseNode.buffer = buffer;
+      noiseNode.loop = true;
+
+      noiseFilterNode = audioCtx.createBiquadFilter();
+      noiseFilterNode.type = 'lowpass';
+      noiseFilterNode.frequency.value = parseFloat(document.getElementById('noiseFilter').value);
+
+      noiseGain = audioCtx.createGain();
+      noiseGain.gain.value = document.getElementById('noiseEnable').checked ? (document.getElementById('noiseVolume').value / 100) * 0.3 : 0;
+
+      noiseNode.connect(noiseFilterNode);
+      noiseFilterNode.connect(noiseGain);
+      noiseGain.connect(analyser);
+      noiseNode.start();
+    }
+
+    function startAudio() {
+      initAudioContext();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      setupBinaural();
+      setupSolfeggio();
+      setupNoise();
+      isPlaying = true;
+      masterIcon.innerText = '⏸';
+      masterText.innerText = 'HALT HARMONICS';
+      activeHzBadge.innerText = 'TRANSMITTING ACTIVE';
+      activeHzBadge.classList.replace('text-brand-400', 'text-emerald-400');
+      renderVisualizer();
+    }
+
+    function stopAudio() {
+      if (audioCtx) {
+        audioCtx.close().then(() => {
+          audioCtx = null;
+          isPlaying = false;
+          masterIcon.innerText = '▶';
+          masterText.innerText = 'INITIALIZE AUDIO';
+          activeHzBadge.innerText = 'STANDBY';
+          activeHzBadge.classList.replace('text-emerald-400', 'text-brand-400');
+        });
+      }
+    }
+
+    masterToggle.addEventListener('click', () => {
+      if (!isPlaying) startAudio();
+      else stopAudio();
+    });
+
+    document.querySelectorAll('.wave-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.wave-btn').forEach(b => {
+          b.classList.remove('active-wave', 'border-brand-400', 'bg-brand-500/20', 'text-brand-300', 'font-bold');
+          b.classList.add('border-slate-700', 'bg-slate-800/80');
+        });
+        btn.classList.add('active-wave', 'border-brand-400', 'bg-brand-500/20', 'text-brand-300', 'font-bold');
+        currentBeatFreq = parseFloat(btn.dataset.freq);
+        document.getElementById('waveTypeLabel').innerText = `${btn.dataset.name} (${currentBeatFreq.toFixed(1)} Hz)`;
+        if (binauralRightOsc && audioCtx) {
+          binauralRightOsc.frequency.setValueAtTime(currentCarrierFreq + currentBeatFreq, audioCtx.currentTime);
+        }
+      });
+    });
+
+    document.getElementById('carrierFreq').addEventListener('input', (e) => {
+      currentCarrierFreq = parseFloat(e.target.value);
+      document.getElementById('carrierFreqLabel').innerText = `${currentCarrierFreq} Hz`;
+      if (binauralLeftOsc && binauralRightOsc && audioCtx) {
+        binauralLeftOsc.frequency.setValueAtTime(currentCarrierFreq, audioCtx.currentTime);
+        binauralRightOsc.frequency.setValueAtTime(currentCarrierFreq + currentBeatFreq, audioCtx.currentTime);
+      }
+    });
+
+    document.getElementById('binauralVolume').addEventListener('input', (e) => {
+      document.getElementById('binauralVolLabel').innerText = `${e.target.value}%`;
+      if (binauralGain && audioCtx && document.getElementById('binauralEnable').checked) {
+        binauralGain.gain.setValueAtTime((e.target.value / 100) * 0.4, audioCtx.currentTime);
+      }
+    });
+
+    document.getElementById('binauralEnable').addEventListener('change', (e) => {
+      if (binauralGain && audioCtx) {
+        binauralGain.gain.setValueAtTime(e.target.checked ? (document.getElementById('binauralVolume').value / 100) * 0.4 : 0, audioCtx.currentTime);
+      }
+    });
+
+    document.getElementById('solfeggioSelect').addEventListener('change', (e) => {
+      if (solfeggioOsc && audioCtx) {
+        solfeggioOsc.frequency.setValueAtTime(parseFloat(e.target.value), audioCtx.currentTime);
+      }
+    });
+
+    document.getElementById('solfeggioVolume').addEventListener('input', (e) => {
+      document.getElementById('solfeggioVolLabel').innerText = `${e.target.value}%`;
+      if (solfeggioGain && audioCtx && document.getElementById('solfeggioEnable').checked) {
+        solfeggioGain.gain.setValueAtTime((e.target.value / 100) * 0.35, audioCtx.currentTime);
+      }
+    });
+
+    document.getElementById('solfeggioEnable').addEventListener('change', (e) => {
+      if (solfeggioGain && audioCtx) {
+        solfeggioGain.gain.setValueAtTime(e.target.checked ? (document.getElementById('solfeggioVolume').value / 100) * 0.35 : 0, audioCtx.currentTime);
+      }
+    });
+
+    document.querySelectorAll('.noise-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.noise-btn').forEach(b => {
+          b.classList.remove('border-amber-400/40', 'bg-amber-500/20', 'text-amber-300');
+          b.classList.add('border-slate-700', 'bg-slate-800/80', 'text-slate-400');
+        });
+        btn.classList.add('border-amber-400/40', 'bg-amber-500/20', 'text-amber-300');
+        currentNoiseColor = btn.dataset.color;
+        if (isPlaying && audioCtx) {
+          if (noiseNode) { noiseNode.stop(); }
+          setupNoise();
+        }
+      });
+    });
+
+    document.getElementById('noiseVolume').addEventListener('input', (e) => {
+      document.getElementById('noiseVolLabel').innerText = `${e.target.value}%`;
+      if (noiseGain && audioCtx && document.getElementById('noiseEnable').checked) {
+        noiseGain.gain.setValueAtTime((e.target.value / 100) * 0.3, audioCtx.currentTime);
+      }
+    });
+
+    document.getElementById('noiseFilter').addEventListener('input', (e) => {
+      document.getElementById('filterLabel').innerText = `${e.target.value} Hz`;
+      if (noiseFilterNode && audioCtx) {
+        noiseFilterNode.frequency.setValueAtTime(parseFloat(e.target.value), audioCtx.currentTime);
+      }
+    });
+
+    document.getElementById('noiseEnable').addEventListener('change', (e) => {
+      if (noiseGain && audioCtx) {
+        noiseGain.gain.setValueAtTime(e.target.checked ? (document.getElementById('noiseVolume').value / 100) * 0.3 : 0, audioCtx.currentTime);
+      }
+    });
+
+    const canvas = document.getElementById('visualizerCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = canvas.clientWidth * window.devicePixelRatio;
+      canvas.height = canvas.clientHeight * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function renderVisualizer() {
+      if (!isPlaying || !analyser) {
+        ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+        return;
+      }
+      requestAnimationFrame(renderVisualizer);
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      analyser.getByteFrequencyData(dataArray);
+
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      const barWidth = (w / bufferLength) * 2.2;
+      let x = 0;
+      for (let i = 0; i < bufferLength; i++) {
+        const barHeight = (dataArray[i] / 255) * h * 0.85;
+        const gradient = ctx.createLinearGradient(0, h, 0, 0);
+        gradient.addColorStop(0, 'rgba(20, 184, 166, 0.2)');
+        gradient.addColorStop(0.5, 'rgba(45, 212, 191, 0.7)');
+        gradient.addColorStop(1, 'rgba(56, 189, 248, 0.9)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(x, h - barHeight, barWidth - 1, barHeight);
+        x += barWidth;
+      }
+    }
+
+    let timerDuration = 25 * 60;
+    let timerRemaining = timerDuration;
+    let timerInterval = null;
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerStartBtn = document.getElementById('timerStartBtn');
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const s = (seconds % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    document.querySelectorAll('.timer-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.timer-preset').forEach(b => {
+          b.classList.remove('border-brand-400/50', 'bg-brand-500/10', 'text-brand-300', 'font-semibold');
+          b.classList.add('border-slate-700');
+        });
+        btn.classList.add('border-brand-400/50', 'bg-brand-500/10', 'text-brand-300', 'font-semibold');
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerStartBtn.innerText = 'Start';
+        timerDuration = parseInt(btn.dataset.mins) * 60;
+        timerRemaining = timerDuration;
+        timerDisplay.innerText = formatTime(timerRemaining);
+      });
+    });
+
+    timerStartBtn.addEventListener('click', () => {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerStartBtn.innerText = 'Resume';
+      } else {
+        if (!isPlaying) startAudio();
+        timerStartBtn.innerText = 'Pause';
+        timerInterval = setInterval(() => {
+          if (timerRemaining > 0) {
+            timerRemaining--;
+            timerDisplay.innerText = formatTime(timerRemaining);
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerStartBtn.innerText = 'Start';
+            timerRemaining = timerDuration;
+            timerDisplay.innerText = formatTime(timerRemaining);
+            stopAudio();
+            alert('Flow session completed! Time to take a mindful break.');
+          }
+        }, 1000);
+      }
+    });
+
+    document.getElementById('copyUpiBtn').addEventListener('click', () => {
+      const upiId = document.getElementById('upiCode').innerText;
+      navigator.clipboard.writeText(upiId).then(() => {
+        const copyText = document.getElementById('copyText');
+        copyText.innerText = 'Copied!';
+        setTimeout(() => {
+          copyText.innerText = 'Copy UPI ID';
+        }, 2000);
+      });
+    });
+  </script>
+</body>
+</html>
