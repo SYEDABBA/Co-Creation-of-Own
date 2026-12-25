@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroFlow Studio &bull; Cognitive Frequency Synthesizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            neuro: {
+              900: '#060814',
+              800: '#0d1127',
+              700: '#161d3f',
+              cyan: '#00f2fe',
+              purple: '#9d4edd',
+              emerald: '#05ffa1',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #060814;
+      background-image: radial-gradient(circle at 15% 20%, rgba(157, 78, 221, 0.12) 0%, transparent 45%),
+                        radial-gradient(circle at 85% 80%, rgba(0, 242, 254, 0.1) 0%, transparent 45%);
+      min-height: 100vh;
+    }
+    .glass-panel {
+      background: rgba(13, 17, 39, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-panel-accent {
+      background: rgba(22, 29, 63, 0.75);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 242, 254, 0.25);
+      box-shadow: 0 8px 32px 0 rgba(0, 242, 254, 0.1);
+    }
+    input[type=range] {
+      accent-color: #00f2fe;
+    }
+  </style>
+</head>
+<body class="text-slate-100 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-white/10 glass-panel sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 via-cyan-400 to-emerald-400 p-[1.5px] flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <div class="w-full h-full bg-neuro-900 rounded-[10px] flex items-center justify-center">
+            <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-cyan-300 bg-clip-text text-transparent">
+            NeuroFlow <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-400 font-normal uppercase tracking-wider">v2.4 Pro</span>
+          </h1>
+          <p class="text-xs text-slate-400 font-mono hidden sm:block">Binaural Frequency &amp; Telemetric Flow Suite</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <div id="audioStatusIndicator" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-mono">
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+          <span id="audioStatusText">SYNTH IDLE</span>
+        </div>
+        <button id="toggleAudioBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-semibold text-sm shadow-lg shadow-cyan-500/20 hover:brightness-110 active:scale-95 transition-all flex items-center gap-2">
+          <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span id="playBtnText">Engage Engine</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Studio Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <!-- Primary Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left Deck: Frequency Synthesizer -->
+      <section class="lg:col-span-4 space-y-6">
+        <div class="glass-panel rounded-2xl p-6 space-y-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12 0c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+              Brainwave Mode
+            </h2>
+            <span id="activeFreqDisplay" class="font-mono text-cyan-400 text-xs px-2 py-0.5 rounded bg-cyan-400/10 border border-cyan-400/20">10.0 Hz (Alpha)</span>
+          </div>
+
+          <!-- Preset Selectors -->
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+            <button data-type="gamma" data-diff="40" data-carrier="528" class="freq-preset-btn p-3 rounded-xl border border-white/10 bg-white/5 hover:border-purple-400/50 hover:bg-purple-500/10 transition-all text-left group">
+              <div class="font-bold text-purple-300 group-hover:text-purple-200">Gamma (40Hz)</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Peak Insight &amp; Coding</div>
+            </button>
+            <button data-type="beta" data-diff="20" data-carrier="432" class="freq-preset-btn p-3 rounded-xl border border-white/10 bg-white/5 hover:border-cyan-400/50 hover:bg-cyan-500/10 transition-all text-left group">
+              <div class="font-bold text-cyan-300 group-hover:text-cyan-200">Beta (20Hz)</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">High Problem Solving</div>
+            </button>
+            <button data-type="alpha" data-diff="10" data-carrier="432" class="freq-preset-btn p-3 rounded-xl border border-cyan-400/50 bg-cyan-500/15 text-cyan-200 text-left group ring-1 ring-cyan-400/30 active-preset">
+              <div class="font-bold text-cyan-300 group-hover:text-cyan-200">Alpha (10Hz)</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Deep Calm &amp; Flow</div>
+            </button>
+            <button data-type="theta" data-diff="6" data-carrier="528" class="freq-preset-btn p-3 rounded-xl border border-white/10 bg-white/5 hover:border-emerald-400/50 hover:bg-emerald-500/10 transition-all text-left group">
+              <div class="font-bold text-emerald-300 group-hover:text-emerald-200">Theta (6Hz)</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Creative Intuition</div>
+            </button>
+          </div>
+
+          <!-- Carrier & Fine Sliders -->
+          <div class="space-y-4 pt-2 border-t border-white/10">
+            <div>
+              <div class="flex justify-between text-xs font-mono text-slate-300 mb-1.5">
+                <span>Carrier Tone: <span id="carrierFreqVal" class="text-cyan-400">432</span> Hz</span>
+                <span class="text-[10px] text-slate-400">Solfeggio Anchor</span>
+              </div>
+              <input id="carrierFreqSlider" type="range" min="100" max="600" value="432" step="1" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-mono text-slate-300 mb-1.5">
+                <span>Binaural Differential: <span id="diffFreqVal" class="text-purple-400">10.0</span> Hz</span>
+              </div>
+              <input id="diffFreqSlider" type="range" min="1" max="45" value="10" step="0.5" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-mono text-slate-300 mb-1.5">
+                <span>Synthesizer Volume</span>
+                <span id="binauralVolVal" class="text-slate-400">65%</span>
+              </div>
+              <input id="binauralVolSlider" type="range" min="0" max="1" value="0.65" step="0.01" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Ambient Texture Layers -->
+          <div class="pt-4 border-t border-white/10 space-y-3">
+            <h3 class="text-xs font-bold tracking-wider uppercase text-slate-400 font-mono">Acoustic Environment Layer</h3>
+            <div class="space-y-3">
+              <div>
+                <div class="flex justify-between text-xs font-mono text-slate-300 mb-1">
+                  <span class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span> Pink / Brown Noise
+                  </span>
+                  <span id="noiseVolVal" class="text-slate-400">30%</span>
+                </div>
+                <input id="noiseVolSlider" type="range" min="0" max="1" value="0.30" step="0.01" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center Deck: Live Visualizer & Deep Sprint Engine -->
+      <section class="lg:col-span-5 space-y-6">
+        <!-- Wave Oscilloscope Canvas -->
+        <div class="glass-panel rounded-2xl p-4 flex flex-col items-center justify-center relative overflow-hidden">
+          <div class="absolute top-3 left-4 text-[10px] font-mono tracking-widest text-slate-400 uppercase flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+            Neural Harmonic Analyzer (Real-Time)
+          </div>
+          <canvas id="audioCanvas" width="500" height="160" class="w-full h-40 rounded-xl bg-neuro-900/80 mt-4 border border-white/5"></canvas>
+        </div>
+
+        <!-- Focus Sprint Timer -->
+        <div class="glass-panel rounded-2xl p-6 text-center space-y-4">
+          <div class="flex justify-between items-center text-xs font-mono text-slate-400 border-b border-white/5 pb-3">
+            <span>FOCUS SPRINT CADENCE</span>
+            <span id="sprintStatus" class="text-emerald-400">READY TO LOCK IN</span>
+          </div>
+
+          <div class="font-mono text-6xl font-extrabold tracking-tight text-white py-2" id="timerDisplay">
+            25:00
+          </div>
+
+          <div class="flex items-center justify-center gap-3">
+            <button id="startTimerBtn" class="px-6 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 font-semibold text-sm transition-all">
+              Start Sprint
+            </button>
+            <button id="resetTimerBtn" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-mono text-xs transition-all">
+              Reset (25m)
+            </button>
+            <button id="shortBreakBtn" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-mono text-xs transition-all">
+              Short (5m)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Deck: Session Telemetry & Fractal Task Matrix -->
+      <section class="lg:col-span-3 space-y-6">
+        <!-- Daily Metrics -->
+        <div class="glass-panel rounded-2xl p-5 space-y-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">Flow Telemetry</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white/5 rounded-xl p-3 border border-white/5">
+              <div class="text-[11px] text-slate-400 font-mono">Focus Today</div>
+              <div id="totalFocusTime" class="text-xl font-bold font-mono text-white mt-1">0m</div>
+            </div>
+            <div class="bg-white/5 rounded-xl p-3 border border-white/5">
+              <div class="text-[11px] text-slate-400 font-mono">Completed</div>
+              <div id="completedCount" class="text-xl font-bold font-mono text-cyan-400 mt-1">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fractal Objective Pad -->
+        <div class="glass-panel rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">Micro-Objectives</h3>
+            <span class="text-[10px] text-slate-500 font-mono">Live Memory</span>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="taskInput" type="text" placeholder="Add deep-work task..." class="flex-1 bg-neuro-900/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400/50" />
+            <button id="addTaskBtn" class="p-2 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/30 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            </button>
+          </div>
+
+          <ul id="taskList" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
+            <!-- Dynamic items -->
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- MANDATORY HIGH-TRANSPARENCY CHARITY & SUPPORT COMPONENT -->
+    <section class="mt-12">
+      <div class="glass-panel-accent rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+        <!-- Ambient Glow FX -->
+        <div class="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          
+          <!-- Left/Main Info -->
+          <div class="md:col-span-8 space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-mono font-medium">
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
+              Direct Philanthropic Initiative &bull; No Intermediaries
+            </div>
+
+            <h3 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+              Empower Lives Through Healing &amp; Knowledge
+            </h3>
+
+            <!-- Core Cause-Driven Mandate -->
+            <p class="text-sm text-slate-300 leading-relaxed font-normal">
+              <span class="text-emerald-300 font-semibold">95% of all contributions go directly towards Cancer Patient Support &amp; School Education Initiatives</span>
+              <span class="text-slate-400">(5% retained for server maintenance)</span>. Every cent is audited for tangible real-world relief.
+            </p>
+
+            <!-- Details / Actions -->
+            <div class="pt-2 flex flex-wrap items-center gap-4 text-xs font-mono text-slate-300">
+              <div class="flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-2 rounded-xl">
+                <span class="text-slate-400">Beneficiary:</span>
+                <span class="text-white font-bold">ASKAR ALI</span>
+              </div>
+
+              <div class="flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-2 rounded-xl">
+                <span class="text-slate-400">UPI ID:</span>
+                <span id="upiIdText" class="text-cyan-300 font-bold select-all">donation1@postbank</span>
+                <button id="copyUpiBtn" title="Copy UPI ID" class="ml-1 text-slate-400 hover:text-white transition-colors">
+                  <svg id="copyIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                </button>
+              </div>
+
+              <span id="copyToast" class="text-emerald-400 text-xs hidden">Copied to clipboard!</span>
+            </div>
+          </div>
+
+          <!-- Right: Dynamic UPI QR Code -->
+          <div class="md:col-span-4 flex flex-col items-center justify-center">
+            <div class="p-3 bg-white rounded-2xl shadow-xl shadow-emerald-500/10 border-2 border-emerald-400/40 relative group">
+              <img 
+                id="upiQrImage" 
+                src="https://api.qrserver.com/v1/create-qr-code/?data=upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause&size=160x160"
+                alt="Scan to Donate for Cancer &amp; Education Support" 
+                class="w-32 h-32 rounded-lg block" 
+              />
+            </div>
+            <span class="text-[10px] font-mono text-slate-400 mt-2 text-center">
+              Scan via any UPI app (GPay, PhonePe, Paytm)
+            </span>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer Meta -->
+    <footer class="pt-4 pb-12 text-center text-xs text-slate-500 font-mono flex flex-col sm:flex-row items-center justify-between border-t border-white/5">
+      <div>Engineered for extreme cognitive endurance. Pure WebAudio synthesis.</div>
+      <div class="mt-2 sm:mt-0 text-slate-400">100% Free &bull; Zero Affiliate Links &bull; Cause-Driven</div>
+    </footer>
+  </main>
+
+  <!-- Client Application Logic -->
+  <script>
+    // Audio Engine State
+    let audioCtx = null;
+    let isAudioPlaying = false;
+    let oscLeft = null;
+    let oscRight = null;
+    let binauralGain = null;
+    let noiseNode = null;
+    let noiseGain = null;
+    let masterGain = null;
+    let analyser = null;
+
+    // Parameters
+    let currentCarrier = 432;
+    let currentDiff = 10.0;
+    let binauralVolume = 0.65;
+    let noiseVolume = 0.30;
+
+    // Timer State
+    let timerDuration = 25 * 60;
+    let timeRemaining = timerDuration;
+    let timerInterval = null;
+    let isTimerRunning = false;
+    let totalFocusSeconds = 0;
+    let completedTasksCount = 0;
+
+    // Initialise Tasks from Local Storage
+    const defaultTasks = [
+      { id: 1, text: 'Initialise deep work architectural sprint', done: false },
+      { id: 2, text: 'Calibrate binaural focus harmonics', done: true }
+    ];
+    let tasks = JSON.parse(localStorage.getItem('neuro_tasks')) || defaultTasks;
+
+    // Audio Context Bootstrapper
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+
+        masterGain.connect(analyser);
+        analyser.connect(audioCtx.destination);
+
+        buildBinauralNodes();
+        buildNoiseNode();
+        startVisualizer();
+      }
+    }
+
+    function buildBinauralNodes() {
+      if (!audioCtx) return;
+      binauralGain = audioCtx.createGain();
+      binauralGain.gain.setValueAtTime(binauralVolume, audioCtx.currentTime);
+
+      // Left Channel
+      const merger = audioCtx.createChannelMerger(2);
+
+      oscLeft = audioCtx.createOscillator();
+      oscLeft.type = 'sine';
+      oscLeft.frequency.setValueAtTime(currentCarrier, audioCtx.currentTime);
+
+      // Right Channel (Carrier + Diff)
+      oscRight = audioCtx.createOscillator();
+      oscRight.type = 'sine';
+      oscRight.frequency.setValueAtTime(currentCarrier + currentDiff, audioCtx.currentTime);
+
+      // Route Left -> Merged Ch 0, Right -> Merged Ch 1
+      oscLeft.connect(merger, 0, 0);
+      oscRight.connect(merger, 0, 1);
+
+      merger.connect(binauralGain);
+      binauralGain.connect(masterGain);
+
+      oscLeft.start();
+      oscRight.start();
+    }
+
+    function buildNoiseNode() {
+      if (!audioCtx) return;
+      // Generate 5 seconds of smooth pink/brown noise in audio buffer
+      const bufferSize = audioCtx.sampleRate * 5;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        // Pink Noise filter approximation
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.07;
+        b6 = white * 0.115926;
+      }
+
+      noiseNode = audioCtx.createBufferSource();
+      noiseNode.buffer = noiseBuffer;
+      noiseNode.loop = true;
+
+      // Low pass filter for warm brown ambience
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(750, audioCtx.currentTime);
+
+      noiseGain = audioCtx.createGain();
+      noiseGain.gain.setValueAtTime(noiseVolume, audioCtx.currentTime);
+
+      noiseNode.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(masterGain);
+
+      noiseNode.start();
+    }
+
+    function updateFrequencies() {
+      if (!audioCtx || !oscLeft || !oscRight) return;
+      const now = audioCtx.currentTime;
+      oscLeft.frequency.cancelScheduledValues(now);
+      oscRight.frequency.cancelScheduledValues(now);
+      oscLeft.frequency.linearRampToValueAtTime(currentCarrier, now + 0.1);
+      oscRight.frequency.linearRampToValueAtTime(currentCarrier + currentDiff, now + 0.1);
+    }
+
+    // Visualizer Canvas
+    function startVisualizer() {
+      const canvas = document.getElementById('audioCanvas');
+      const ctx = canvas.getContext('2d');
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+
+      function draw() {
+        requestAnimationFrame(draw);
+        analyser.getByteTimeDomainData(dataArray);
+
+        ctx.fillStyle = 'rgba(6, 8, 20, 0.4)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = isAudioPlaying ? '#00f2fe' : '#334155';
+        ctx.beginPath();
+
+        const sliceWidth = canvas.width * 1.0 / bufferLength;
+        let x = 0;
+
+        for (let i = 0; i < bufferLength; i++) {
+          const v = dataArray[i] / 128.0;
+          const y = v * canvas.height / 2;
+
+          if (i === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+          x += sliceWidth;
+        }
+
+        ctx.lineTo(canvas.width, canvas.height / 2);
+        ctx.stroke();
+      }
+      draw();
+    }
+
+    // UI Control Bindings
+    const toggleBtn = document.getElementById('toggleAudioBtn');
+    const statusText = document.getElementById('audioStatusText');
+    const statusIndicator = document.getElementById('audioStatusIndicator');
+    const playBtnText = document.getElementById('playBtnText');
+
+    toggleBtn.addEventListener('click', async () => {
+      initAudioContext();
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      if (!isAudioPlaying) {
+        masterGain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+        isAudioPlaying = true;
+        statusText.innerText = 'SYNTH ACTIVE';
+        statusIndicator.classList.remove('bg-rose-500/10', 'border-rose-500/20', 'text-rose-400');
+        statusIndicator.classList.add('bg-emerald-500/10', 'border-emerald-500/20', 'text-emerald-400');
+        statusIndicator.querySelector('span').classList.remove('bg-rose-500');
+        statusIndicator.querySelector('span').classList.add('bg-emerald-500');
+        playBtnText.innerText = 'Pause Engine';
+      } else {
+        masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+        isAudioPlaying = false;
+        statusText.innerText = 'SYNTH PAUSED';
+        statusIndicator.classList.remove('bg-emerald-500/10', 'border-emerald-500/20', 'text-emerald-400');
+        statusIndicator.classList.add('bg-rose-500/10', 'border-rose-500/20', 'text-rose-400');
+        statusIndicator.querySelector('span').classList.remove('bg-emerald-500');
+        statusIndicator.querySelector('span').classList.add('bg-rose-500');
+        playBtnText.innerText = 'Resume Engine';
+      }
+    });
+
+    // Sliders
+    const carrierSlider = document.getElementById('carrierFreqSlider');
+    const carrierVal = document.getElementById('carrierFreqVal');
+    carrierSlider.addEventListener('input', (e) => {
+      currentCarrier = parseFloat(e.target.value);
+      carrierVal.innerText = currentCarrier;
+      updateFrequencies();
+    });
+
+    const diffSlider = document.getElementById('diffFreqSlider');
+    const diffVal = document.getElementById('diffFreqVal');
+    const activeFreqDisplay = document.getElementById('activeFreqDisplay');
+    diffSlider.addEventListener('input', (e) => {
+      currentDiff = parseFloat(e.target.value);
+      diffVal.innerText = currentDiff.toFixed(1);
+      activeFreqDisplay.innerText = `${currentDiff.toFixed(1)} Hz (Custom)`;
+      updateFrequencies();
+    });
+
+    const binauralVolSlider = document.getElementById('binauralVolSlider');
+    const binauralVolVal = document.getElementById('binauralVolVal');
+    binauralVolSlider.addEventListener('input', (e) => {
+      binauralVolume = parseFloat(e.target.value);
+      binauralVolVal.innerText = Math.round(binauralVolume * 100) + '%';
+      if (binauralGain && audioCtx) {
+        binauralGain.gain.setValueAtTime(binauralVolume, audioCtx.currentTime);
+      }
+    });
+
+    const noiseVolSlider = document.getElementById('noiseVolSlider');
+    const noiseVolVal = document.getElementById('noiseVolVal');
+    noiseVolSlider.addEventListener('input', (e) => {
+      noiseVolume = parseFloat(e.target.value);
+      noiseVolVal.innerText = Math.round(noiseVolume * 100) + '%';
+      if (noiseGain && audioCtx) {
+        noiseGain.gain.setValueAtTime(noiseVolume, audioCtx.currentTime);
+      }
+    });
+
+    // Preset Buttons
+    const presetBtns = document.querySelectorAll('.freq-preset-btn');
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        presetBtns.forEach(b => b.classList.remove('border-cyan-400/50', 'bg-cyan-500/15', 'ring-1', 'ring-cyan-400/30'));
+        btn.classList.add('border-cyan-400/50', 'bg-cyan-500/15', 'ring-1', 'ring-cyan-400/30');
+        
+        const diff = parseFloat(btn.dataset.diff);
+        const carrier = parseFloat(btn.dataset.carrier);
+        const name = btn.dataset.type.charAt(0).toUpperCase() + btn.dataset.type.slice(1);
+
+        currentDiff = diff;
+        currentCarrier = carrier;
+        
+        diffSlider.value = diff;
+        diffVal.innerText = diff.toFixed(1);
+        carrierSlider.value = carrier;
+        carrierVal.innerText = carrier;
+        activeFreqDisplay.innerText = `${diff.toFixed(1)} Hz (${name})`;
+
+        updateFrequencies();
+      });
+    });
+
+    // Timer Engine
+    const timerDisplay = document.getElementById('timerDisplay');
+    const startTimerBtn = document.getElementById('startTimerBtn');
+    const resetTimerBtn = document.getElementById('resetTimerBtn');
+    const shortBreakBtn = document.getElementById('shortBreakBtn');
+    const sprintStatus = document.getElementById('sprintStatus');
+    const totalFocusTime = document.getElementById('totalFocusTime');
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function tick() {
+      if (timeRemaining > 0) {
+        timeRemaining--;
+        totalFocusSeconds++;
+        totalFocusTime.innerText = Math.floor(totalFocusSeconds / 60) + 'm';
+        timerDisplay.innerText = formatTime(timeRemaining);
+      } else {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        startTimerBtn.innerText = 'Start Sprint';
+        sprintStatus.innerText = 'SPRINT COMPLETE';
+        sprintStatus.className = 'text-cyan-400 animate-pulse';
+        alert('Flow Sprint completed! Take a mindful 5-minute break.');
+      }
+    }
+
+    startTimerBtn.addEventListener('click', () => {
+      if (!isTimerRunning) {
+        timerInterval = setInterval(tick, 1000);
+        isTimerRunning = true;
+        startTimerBtn.innerText = 'Pause Sprint';
+        sprintStatus.innerText = 'FLOW LOCKED';
+        sprintStatus.className = 'text-emerald-400';
+      } else {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        startTimerBtn.innerText = 'Resume';
+        sprintStatus.innerText = 'PAUSED';
+        sprintStatus.className = 'text-amber-400';
+      }
+    });
+
+    resetTimerBtn.addEventListener('click', () => {
+      clearInterval(timerInterval);
+      isTimerRunning = false;
+      timeRemaining = 25 * 60;
+      timerDisplay.innerText = formatTime(timeRemaining);
+      startTimerBtn.innerText = 'Start Sprint';
+      sprintStatus.innerText = 'READY TO LOCK IN';
+      sprintStatus.className = 'text-emerald-400';
+    });
+
+    shortBreakBtn.addEventListener('click', () => {
+      clearInterval(timerInterval);
+      isTimerRunning = false;
+      timeRemaining = 5 * 60;
+      timerDisplay.innerText = formatTime(timeRemaining);
+      startTimerBtn.innerText = 'Start Break';
+      sprintStatus.innerText = 'SHORT RECHARGE';
+      sprintStatus.className = 'text-purple-400';
+    });
+
+    // Task Management
+    const taskList = document.getElementById('taskList');
+    const taskInput = document.getElementById('taskInput');
+    const addTaskBtn = document.getElementById('addTaskBtn');
+    const completedCount = document.getElementById('completedCount');
+
+    function renderTasks() {
+      taskList.innerHTML = '';
+      let doneCount = 0;
+      tasks.forEach((t, index) => {
+        if (t.done) doneCount++;
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/5 group';
+        li.innerHTML = `
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <input type="checkbox" ${t.done ? 'checked' : ''} data-index="${index}" class="task-checkbox rounded border-slate-600 text-cyan-400 focus:ring-0 cursor-pointer" />
+            <span class="truncate ${t.done ? 'line-through text-slate-500' : 'text-slate-200'}">${t.text}</span>
+          </div>
+          <button data-index="${index}" class="delete-task text-slate-500 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity ml-2">
+            &times;
+          </button>
+        `;
+        taskList.appendChild(li);
+      });
+      completedCount.innerText = doneCount;
+      localStorage.setItem('neuro_tasks', JSON.stringify(tasks));
+    }
+
+    addTaskBtn.addEventListener('click', () => {
+      const val = taskInput.value.trim();
+      if (val) {
+        tasks.push({ id: Date.now(), text: val, done: false });
+        taskInput.value = '';
+        renderTasks();
+      }
+    });
+
+    taskInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addTaskBtn.click();
+    });
+
+    taskList.addEventListener('change', (e) => {
+      if (e.target.classList.contains('task-checkbox')) {
+        const idx = e.target.dataset.index;
+        tasks[idx].done = e.target.checked;
+        renderTasks();
+      }
+    });
+
+    taskList.addEventListener('click', (e) => {
+      if (e.target.classList.contains('delete-task')) {
+        const idx = e.target.dataset.index;
+        tasks.splice(idx, 1);
+        renderTasks();
+      }
+    });
+
+    // Copy UPI ID Action
+    const copyUpiBtn = document.getElementById('copyUpiBtn');
+    const copyToast = document.getElementById('copyToast');
+    copyUpiBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText('donation1@postbank');
+        copyToast.classList.remove('hidden');
+        setTimeout(() => {
+          copyToast.classList.add('hidden');
+        }, 2500);
+      } catch (err) {
+        console.error('Failed to copy: ', err);
+      }
+    });
+
+    // Initial Render
+    renderTasks();
+  </script>
+</body>
+</html>
