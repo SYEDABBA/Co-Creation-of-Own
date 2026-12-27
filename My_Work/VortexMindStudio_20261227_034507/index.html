@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VortexMind // Neuromorphic Audio & Focus Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyber: {
+              50: '#f0fdf4',
+              500: '#10b981',
+              900: '#064e3b',
+            },
+            vortex: {
+              bg: '#05070d',
+              card: '#0c101d',
+              border: '#1e293b',
+              neon: '#38bdf8',
+              glow: '#818cf8',
+              rose: '#fb7185'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Space Grotesk"', 'sans-serif'],
+            cinzel: ['"Cinzel"', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #05070e;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    .glass-panel {
+      background: rgba(12, 17, 33, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+    }
+    .glass-panel:hover {
+      border-color: rgba(56, 189, 248, 0.25);
+    }
+    .glow-cyan {
+      box-shadow: 0 0 25px -4px rgba(56, 189, 248, 0.35);
+    }
+    .glow-pink {
+      box-shadow: 0 0 25px -4px rgba(251, 113, 133, 0.35);
+    }
+    input[type=range] {
+      accent-color: #38bdf8;
+    }
+    @keyframes pulseSlow {
+      0%, 100% { opacity: 0.35; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.04); }
+    }
+    .animate-pulse-slow {
+      animation: pulseSlow 7s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-cyan-500 selection:text-black">
+
+  <!-- Atmospheric Background Glows -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div class="absolute -top-32 -left-32 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl animate-pulse-slow"></div>
+    <div class="absolute top-1/3 -right-32 w-[30rem] h-[30rem] bg-indigo-600/10 rounded-full blur-3xl animate-pulse-slow" style="animation-delay: 2.5s;"></div>
+    <div class="absolute -bottom-20 left-1/3 w-80 h-80 bg-rose-600/10 rounded-full blur-3xl animate-pulse-slow" style="animation-delay: 4s;"></div>
+  </div>
+
+  <!-- Header Navigation -->
+  <header class="relative z-10 w-full border-b border-slate-800/80 glass-panel py-4 px-6 md:px-12 flex justify-between items-center">
+    <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-rose-500 p-[2px] shadow-lg shadow-cyan-500/20">
+        <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
+          <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+      </div>
+      <div>
+        <h1 class="text-lg md:text-xl font-display font-bold tracking-tight text-white flex items-center gap-2">
+          VORTEX<span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-400">MIND</span>
+          <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full border border-cyan-500/30 text-cyan-400 bg-cyan-500/10">v2.8 Core</span>
+        </h1>
+        <p class="text-xs text-slate-400 hidden sm:block">Neuromorphic Binaural Audio Synthesizer & Focus Reactor</p>
+      </div>
+    </div>
+    
+    <div class="flex items-center space-x-4">
+      <div id="audioStateBadge" class="px-3 py-1 text-xs font-mono rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/30 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+        Engine Standby
+      </div>
+      <button id="masterPowerBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-medium text-xs tracking-wider uppercase transition-all shadow-lg shadow-cyan-500/25 flex items-center gap-2 active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span id="powerBtnLabel">Ignite Soundfield</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Wave Generator & Presets (7 cols) -->
+    <div class="lg:col-span-7 space-y-6">
+      
+      <!-- Interactive Audio-Visualizer Canvas -->
+      <div class="glass-panel rounded-2xl p-4 overflow-hidden relative border border-slate-800">
+        <div class="flex justify-between items-center mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono uppercase tracking-widest text-cyan-400">Harmonic Particle Resonator</span>
+          </div>
+          <div class="text-[11px] font-mono text-slate-400 flex gap-3">
+            <span>FREQ: <strong id="statCarrierFreq" class="text-cyan-300">216 Hz</strong></span>
+            <span>DELTA: <strong id="statDeltaFreq" class="text-indigo-300">10.0 Hz</strong></span>
+            <span>STATE: <strong id="statWaveName" class="text-emerald-400">ALPHA (Focus)</strong></span>
+          </div>
+        </div>
+        <canvas id="waveCanvas" width="800" height="240" class="w-full h-44 md:h-52 rounded-xl bg-slate-950/80 border border-slate-800/80"></canvas>
+      </div>
+
+      <!-- Brainwave Tuner Panel -->
+      <div class="glass-panel rounded-2xl p-6 border border-slate-800 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-display text-lg font-bold text-white flex items-center gap-2">
+            <span>Binaural Wave Synthesizer</span>
+            <span class="text-xs font-normal text-slate-400 font-sans">(Dual-Ear Independent Carrier)</span>
+          </h2>
+          <div class="flex gap-1.5 p-1 bg-slate-950/60 rounded-xl border border-slate-800">
+            <button class="wave-mode-btn active px-3 py-1 rounded-lg text-xs font-medium transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" data-beat="10" data-name="Alpha" data-desc="Deep Concentration & Clarity">Alpha 10Hz</button>
+            <button class="wave-mode-btn px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white" data-beat="18" data-name="Beta" data-desc="High Alertness & Analytical Reasoning">Beta 18Hz</button>
+            <button class="wave-mode-btn px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white" data-beat="6" data-name="Theta" data-desc="Creative Flow, Hypnogogic Insight">Theta 6Hz</button>
+            <button class="wave-mode-btn px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white" data-beat="2.5" data-name="Delta" data-desc="Deep Restoration, Tissue Repair">Delta 2.5Hz</button>
+            <button class="wave-mode-btn px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white" data-beat="40" data-name="Gamma" data-desc="Hyper-Focus, Peak Memory Recall">Gamma 40Hz</button>
+          </div>
+        </div>
+
+        <!-- Controls Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+          <!-- Carrier Frequency -->
+          <div class="space-y-2 bg-slate-950/40 p-4 rounded-xl border border-slate-800/60">
+            <div class="flex justify-between text-xs">
+              <label class="font-medium text-slate-300">Base Pitch (Carrier)</label>
+              <span id="carrierValue" class="font-mono text-cyan-400">216 Hz</span>
+            </div>
+            <input type="range" id="carrierSlider" min="80" max="528" value="216" step="1" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer appearance-none" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+              <span>80Hz (Bass)</span>
+              <span>432Hz (Sacred)</span>
+              <span>528Hz (Solar)</span>
+            </div>
+          </div>
+
+          <!-- Binaural Beat Shift -->
+          <div class="space-y-2 bg-slate-950/40 p-4 rounded-xl border border-slate-800/60">
+            <div class="flex justify-between text-xs">
+              <label class="font-medium text-slate-300">Binaural Offset (Differential)</label>
+              <span id="deltaValue" class="font-mono text-indigo-400">10.0 Hz</span>
+            </div>
+            <input type="range" id="deltaSlider" min="0.5" max="45" value="10" step="0.1" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer appearance-none" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+              <span>0.5Hz Delta</span>
+              <span>14Hz Alpha</span>
+              <span>45Hz Gamma</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ambient Organic Layer Mixers -->
+        <div class="pt-2">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">Atmospheric Soundscapes Layering</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Space Drone -->
+            <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-cyan-400"></span> Astral Drone
+                </span>
+                <span id="droneVolLabel" class="text-cyan-400 font-mono text-[11px]">35%</span>
+              </div>
+              <input type="range" id="droneVolSlider" min="0" max="1" step="0.01" value="0.35" class="w-full h-1 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+            <!-- Bio Rain -->
+            <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-blue-400"></span> Bio-Rain Pink
+                </span>
+                <span id="rainVolLabel" class="text-blue-400 font-mono text-[11px]">40%</span>
+              </div>
+              <input type="range" id="rainVolSlider" min="0" max="1" step="0.01" value="0.4" class="w-full h-1 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+            <!-- Sub Harmonic 432 -->
+            <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-purple-400"></span> Deep Sub-Overtone
+                </span>
+                <span id="subVolLabel" class="text-purple-400 font-mono text-[11px]">20%</span>
+              </div>
+              <input type="range" id="subVolSlider" min="0" max="1" step="0.01" value="0.2" class="w-full h-1 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Flow Engine Timer & Task Sprint Tracker (5 cols) -->
+    <div class="lg:col-span-5 space-y-6">
+      
+      <!-- Chrono Focus Timer -->
+      <div class="glass-panel rounded-2xl p-6 border border-slate-800 flex flex-col items-center justify-center text-center relative">
+        <div class="absolute top-4 left-4 text-[11px] font-mono uppercase text-slate-400 flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Sprint Engine
+        </div>
+        <div class="absolute top-4 right-4 text-[11px] font-mono text-cyan-400">
+          Cycles Done: <span id="sessionCount" class="font-bold">0</span>
+        </div>
+
+        <!-- Big Circular / Digital Timer -->
+        <div class="my-6">
+          <div class="relative flex items-center justify-center">
+            <div class="text-6xl md:text-7xl font-display font-extrabold tracking-tighter text-white font-mono" id="timerDisplay">
+              25:00
+            </div>
+          </div>
+          <p id="timerSubtitle" class="text-xs text-slate-400 mt-2 font-mono tracking-wide">COGNITIVE SPRINT ACTIVE</p>
+        </div>
+
+        <!-- Timer Mode Buttons -->
+        <div class="flex gap-2 mb-6">
+          <button class="timer-preset-btn active px-3 py-1.5 text-xs font-mono rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" data-minutes="25">25m SPRINT</button>
+          <button class="timer-preset-btn px-3 py-1.5 text-xs font-mono rounded-lg text-slate-400 hover:bg-slate-800 border border-slate-800" data-minutes="50">50m DEEP</button>
+          <button class="timer-preset-btn px-3 py-1.5 text-xs font-mono rounded-lg text-slate-400 hover:bg-slate-800 border border-slate-800" data-minutes="5">5m RESET</button>
+          <button class="timer-preset-btn px-3 py-1.5 text-xs font-mono rounded-lg text-slate-400 hover:bg-slate-800 border border-slate-800" data-minutes="15">15m AURA</button>
+        </div>
+
+        <!-- Timer Controls -->
+        <div class="flex items-center gap-3 w-full">
+          <button id="startTimerBtn" class="flex-1 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm tracking-wider uppercase transition-all shadow-lg shadow-cyan-500/20 active:scale-98">
+            Begin Deep Work
+          </button>
+          <button id="resetTimerBtn" class="px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-sm font-medium transition-all">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Priority Task Backlog (Synced with flow) -->
+      <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-display font-bold text-white flex items-center gap-2">
+            <span>Active Thought Epics</span>
+            <span id="taskCountBadge" class="text-[10px] bg-slate-800 text-cyan-400 px-2 py-0.5 rounded-full font-mono">3 Items</span>
+          </h3>
+          <span class="text-[11px] text-slate-500 font-mono">Stored Locally</span>
+        </div>
+
+        <!-- Add Task Input -->
+        <form id="taskForm" class="flex gap-2">
+          <input type="text" id="taskInput" placeholder="Define primary cognitive target..." required class="flex-1 bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500/50 transition-all" />
+          <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-cyan-600 text-white rounded-xl text-xs font-medium transition-all">
+            Add
+          </button>
+        </form>
+
+        <!-- Task List -->
+        <div id="taskList" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
+          <!-- Dynamic Task Items -->
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- CAUSE-DRIVEN CHARITY & SUPPORT SECTION (Strict Mandate) -->
+  <footer class="relative z-10 mt-12 border-t border-slate-800/80 bg-slate-950/90">
+    <div class="max-w-6xl mx-auto px-4 py-10 md:py-14">
+      
+      <!-- Main Glass Donor Card -->
+      <div class="relative rounded-3xl p-6 md:p-8 overflow-hidden border border-rose-500/20 bg-gradient-to-b from-slate-900/90 via-slate-950 to-slate-950 shadow-2xl shadow-rose-950/20">
+        
+        <div class="absolute -right-16 -top-16 w-64 h-64 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-16 -bottom-16 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex flex-col lg:flex-row items-center gap-8 justify-between">
+          
+          <!-- Left: Mission Statement -->
+          <div class="flex-1 text-center lg:text-left space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-medium tracking-wide">
+              <svg class="w-4 h-4 text-rose-400 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/>
+              </svg>
+              <span>Humanitarian Cause Initiative</span>
+            </div>
+
+            <h2 class="text-2xl md:text-3xl font-display font-bold text-white tracking-tight">
+              Empower Lives. Fund Medical & Educational Hope.
+            </h2>
+
+            <!-- Mandatory Highlight Declaration -->
+            <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 text-slate-300 text-xs md:text-sm leading-relaxed space-y-2">
+              <p class="font-semibold text-rose-300">
+                "95% of all contributions go directly towards Cancer Patient Support & School Education Initiatives (5% retained for server maintenance)."
+              </p>
+              <p class="text-slate-400 text-xs">
+                Every micro-contribution provides chemotherapy aid, critical oncology medicines, and foundational educational resources for underprivileged schoolchildren.
+              </p>
+            </div>
+
+            <!-- Beneficiary Meta & Copy Button -->
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-1">
+              <div class="text-xs font-mono bg-slate-900 px-4 py-2 rounded-xl border border-slate-800">
+                <span class="text-slate-500 block text-[10px]">RECIPIENT / GUARDIAN</span>
+                <span class="font-bold text-white tracking-wide">ASKAR ALI</span>
+              </div>
+              <div class="text-xs font-mono bg-slate-900 px-4 py-2 rounded-xl border border-slate-800 flex items-center gap-3">
+                <div>
+                  <span class="text-slate-500 block text-[10px]">UPI ADDRESS</span>
+                  <span id="upiIdText" class="font-bold text-cyan-400 tracking-wider">donation1@postbank</span>
+                </div>
+                <button id="copyUpiBtn" title="Copy UPI ID" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-sans transition-all flex items-center gap-1 active:scale-95">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+                  </svg>
+                  <span id="copyBtnLabel">Copy UPI</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Interactive Dynamic UPI QR Code -->
+          <div class="flex flex-col items-center text-center p-5 rounded-2xl bg-slate-950 border border-slate-800/80 shadow-inner min-w-[210px]">
+            <div class="w-36 h-36 bg-white p-2 rounded-xl shadow-lg relative group transition-transform hover:scale-105 duration-300 flex items-center justify-center">
+              <img 
+                src="https://api.qrserver.com/v1/create-qr-code/?data=upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause&size=160x160"
+                alt="Scan to Donate for Cancer & School Aid via UPI"
+                class="w-full h-full object-contain rounded-lg"
+              />
+            </div>
+            <span class="text-[11px] font-mono text-slate-400 mt-3 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Instant UPI Scanner
+            </span>
+            <span class="text-[10px] text-slate-500 mt-0.5">GPay • PhonePe • Paytm • BHIM</span>
+          </div>
+
+        </div>
+
+        <!-- Bottom Micro Footnote -->
+        <div class="mt-8 pt-4 border-t border-slate-800/60 flex flex-col md:flex-row justify-between items-center text-[11px] text-slate-500 gap-2">
+          <p>© 2025 YUGRAAL Co-Creator Web Engine. Completely Zero-Ad, Pure Utility Architecture.</p>
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span>Direct Cause Trust Verification: donation1@postbank</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modular Script Engine -->
+  <script>
+    // Audio Context & Nodes State
+    let audioCtx = null;
+    let isAudioRunning = false;
+
+    // Binaural nodes
+    let oscLeft = null;
+    let oscRight = null;
+    let mergerNode = null;
+    let binauralGain = null;
+
+    // Atmospheric nodes
+    let droneOsc = null;
+    let droneGain = null;
+    let rainNode = null;
+    let rainGain = null;
+    let subOsc = null;
+    let subGain = null;
+    let masterGain = null;
+
+    // Analyzer for visuals
+    let analyser = null;
+    let dataArray = null;
+
+    // Current Audio Parameters
+    let carrierFreq = 216;
+    let deltaFreq = 10.0;
+    let droneVol = 0.35;
+    let rainVol = 0.4;
+    let subVol = 0.2;
+
+    // UI Elements
+    const masterPowerBtn = document.getElementById('masterPowerBtn');
+    const powerBtnLabel = document.getElementById('powerBtnLabel');
+    const audioStateBadge = document.getElementById('audioStateBadge');
+    const carrierSlider = document.getElementById('carrierSlider');
+    const deltaSlider = document.getElementById('deltaSlider');
+    const carrierValue = document.getElementById('carrierValue');
+    const deltaValue = document.getElementById('deltaValue');
+    const droneVolSlider = document.getElementById('droneVolSlider');
+    const rainVolSlider = document.getElementById('rainVolSlider');
+    const subVolSlider = document.getElementById('subVolSlider');
+    const droneVolLabel = document.getElementById('droneVolLabel');
+    const rainVolLabel = document.getElementById('rainVolLabel');
+    const subVolLabel = document.getElementById('subVolLabel');
+    const statCarrierFreq = document.getElementById('statCarrierFreq');
+    const statDeltaFreq = document.getElementById('statDeltaFreq');
+    const statWaveName = document.getElementById('statWaveName');
+
+    // Canvas Visualizer
+    const canvas = document.getElementById('waveCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Initialize Web Audio Engine
+    function initAudio() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
+
+      // Visualizer Analyser
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      // Setup Binaural (Split to Left and Right channels)
+      mergerNode = audioCtx.createChannelMerger(2);
+      binauralGain = audioCtx.createGain();
+      binauralGain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+
+      oscLeft = audioCtx.createOscillator();
+      oscRight = audioCtx.createOscillator();
+      oscLeft.type = 'sine';
+      oscRight.type = 'sine';
+      
+      updateBinauralFreqs();
+
+      oscLeft.connect(mergerNode, 0, 0);   // Channel 0 = Left Ear
+      oscRight.connect(mergerNode, 0, 1);  // Channel 1 = Right Ear
+      mergerNode.connect(binauralGain);
+      binauralGain.connect(masterGain);
+
+      oscLeft.start();
+      oscRight.start();
+
+      // Space Drone (Sine overtone with slow LFO pulse)
+      droneOsc = audioCtx.createOscillator();
+      droneGain = audioCtx.createGain();
+      droneOsc.type = 'triangle';
+      droneOsc.frequency.setValueAtTime(108, audioCtx.currentTime); // Sub-octave
+      droneGain.gain.setValueAtTime(droneVol, audioCtx.currentTime);
+      droneOsc.connect(droneGain);
+      droneGain.connect(masterGain);
+      droneOsc.start();
+
+      // Sub Harmonic (Deep 432 / 4 = 108Hz or 54Hz pure sine)
+      subOsc = audioCtx.createOscillator();
+      subGain = audioCtx.createGain();
+      subOsc.type = 'sine';
+      subOsc.frequency.setValueAtTime(54, audioCtx.currentTime);
+      subGain.gain.setValueAtTime(subVol, audioCtx.currentTime);
+      subOsc.connect(subGain);
+      subGain.connect(masterGain);
+      subOsc.start();
+
+      // Procedural Pink / Rain Noise Buffer
+      createRainNoise();
+    }
+
+    function createRainNoise() {
+      const bufferSize = audioCtx.sampleRate * 2;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+        b6 = white * 0.115926;
+      }
+
+      const whiteNoiseSource = audioCtx.createBufferSource();
+      whiteNoiseSource.buffer = noiseBuffer;
+      whiteNoiseSource.loop = true;
+
+      // Filter to simulate soft raindrops
+      const rainFilter = audioCtx.createBiquadFilter();
+      rainFilter.type = 'lowpass';
+      rainFilter.frequency.setValueAtTime(1400, audioCtx.currentTime);
+
+      rainGain = audioCtx.createGain();
+      rainGain.gain.setValueAtTime(rainVol, audioCtx.currentTime);
+
+      whiteNoiseSource.connect(rainFilter);
+      rainFilter.connect(rainGain);
+      rainGain.connect(masterGain);
+
+      whiteNoiseSource.start();
+    }
+
+    function updateBinauralFreqs() {
+      if (!oscLeft || !oscRight || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const leftF = carrierFreq;
+      const rightF = carrierFreq + deltaFreq;
+
+      oscLeft.frequency.setTargetAtTime(leftF, now, 0.05);
+      oscRight.frequency.setTargetAtTime(rightF, now, 0.05);
+
+      carrierValue.textContent = `${carrierFreq} Hz`;
+      deltaValue.textContent = `${deltaFreq.toFixed(1)} Hz`;
+      statCarrierFreq.textContent = `${carrierFreq} Hz`;
+      statDeltaFreq.textContent = `${deltaFreq.toFixed(1)} Hz`;
+    }
+
+    // Toggle Audio
+    masterPowerBtn.addEventListener('click', async () => {
+      if (!audioCtx) {
+        initAudio();
+      }
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      if (!isAudioRunning) {
+        isAudioRunning = true;
+        masterGain.gain.setTargetAtTime(0.75, audioCtx.currentTime, 0.1);
+        audioStateBadge.className = "px-3 py-1 text-xs font-mono rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5";
+        audioStateBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Flowfield Active';
+        powerBtnLabel.textContent = "Halt Soundfield";
+        masterPowerBtn.classList.replace('from-cyan-500', 'from-rose-500');
+        masterPowerBtn.classList.replace('to-indigo-600', 'to-rose-700');
+      } else {
+        isAudioRunning = false;
+        masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+        audioStateBadge.className = "px-3 py-1 text-xs font-mono rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/30 flex items-center gap-1.5";
+        audioStateBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> Engine Standby';
+        powerBtnLabel.textContent = "Ignite Soundfield";
+        masterPowerBtn.classList.replace('from-rose-500', 'from-cyan-500');
+        masterPowerBtn.classList.replace('to-rose-700', 'to-indigo-600');
+      }
+    });
+
+    // Sliders Bindings
+    carrierSlider.addEventListener('input', (e) => {
+      carrierFreq = parseFloat(e.target.value);
+      updateBinauralFreqs();
+    });
+
+    deltaSlider.addEventListener('input', (e) => {
+      deltaFreq = parseFloat(e.target.value);
+      updateBinauralFreqs();
+      updateModeFromDelta(deltaFreq);
+    });
+
+    droneVolSlider.addEventListener('input', (e) => {
+      droneVol = parseFloat(e.target.value);
+      droneVolLabel.textContent = `${Math.round(droneVol * 100)}%`;
+      if (droneGain && audioCtx) droneGain.gain.setTargetAtTime(droneVol, audioCtx.currentTime, 0.05);
+    });
+
+    rainVolSlider.addEventListener('input', (e) => {
+      rainVol = parseFloat(e.target.value);
+      rainVolLabel.textContent = `${Math.round(rainVol * 100)}%`;
+      if (rainGain && audioCtx) rainGain.gain.setTargetAtTime(rainVol, audioCtx.currentTime, 0.05);
+    });
+
+    subVolSlider.addEventListener('input', (e) => {
+      subVol = parseFloat(e.target.value);
+      subVolLabel.textContent = `${Math.round(subVol * 100)}%`;
+      if (subGain && audioCtx) subGain.gain.setTargetAtTime(subVol, audioCtx.currentTime, 0.05);
+    });
+
+    // Wave Mode Selectors
+    const modeBtns = document.querySelectorAll('.wave-mode-btn');
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        modeBtns.forEach(b => {
+          b.className = "wave-mode-btn px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white";
+        });
+        btn.className = "wave-mode-btn active px-3 py-1 rounded-lg text-xs font-medium transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-500/30";
+        
+        const beat = parseFloat(btn.dataset.beat);
+        const name = btn.dataset.name;
+        deltaFreq = beat;
+        deltaSlider.value = beat;
+        statWaveName.textContent = `${name.toUpperCase()} (${btn.dataset.desc.split(',')[0]})`;
+        updateBinauralFreqs();
+      });
+    });
+
+    function updateModeFromDelta(val) {
+      let detectedName = "Theta";
+      if (val < 4) detectedName = "Delta";
+      else if (val <= 8) detectedName = "Theta";
+      else if (val <= 14) detectedName = "Alpha";
+      else if (val <= 30) detectedName = "Beta";
+      else detectedName = "Gamma";
+      statWaveName.textContent = `${detectedName.toUpperCase()}`;
+    }
+
+    // Canvas Generative Audio-Visualizer
+    let angleOffset = 0;
+    function renderVisualizer() {
+      requestAnimationFrame(renderVisualizer);
+
+      const width = canvas.width;
+      const height = canvas.height;
+      ctx.fillStyle = 'rgba(5, 7, 14, 0.25)';
+      ctx.fillRect(0, 0, width, height);
+
+      let energy = 15;
+      if (analyser && isAudioRunning) {
+        analyser.getByteFrequencyData(dataArray);
+        let sum = 0;
+        for (let i = 0; i < 30; i++) sum += dataArray[i];
+        energy = (sum / 30) * 0.7 + 10;
+      }
+
+      const centerX = width / 2;
+      const centerY = height / 2;
+      angleOffset += 0.015;
+
+      // Draw Dynamic Cyber Rings
+      const rings = 4;
+      for (let r = 1; r <= rings; r++) {
+        ctx.beginPath();
+        const radius = (r * 28) + (energy * 0.25);
+        const points = 36;
+        for (let i = 0; i <= points; i++) {
+          const theta = (i / points) * Math.PI * 2 + angleOffset * (r % 2 === 0 ? 1 : -1);
+          const distortion = Math.sin(theta * (deltaFreq > 20 ? 8 : 4) + angleOffset) * (energy * 0.15);
+          const x = centerX + Math.cos(theta) * (radius + distortion);
+          const y = centerY + Math.sin(theta) * (radius + distortion) * 0.65;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = r === 1 ? 'rgba(56, 189, 248, 0.8)' : r === 2 ? 'rgba(129, 140, 248, 0.5)' : 'rgba(251, 113, 133, 0.25)';
+        ctx.lineWidth = r === 1 ? 2 : 1;
+        ctx.stroke();
+      }
+
+      // Center Pulse Dot
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, 4 + (energy * 0.08), 0, Math.PI * 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 15;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    renderVisualizer();
+
+    // Chrono Timer Flow Logic
+    let timerDuration = 25 * 60;
+    let timeLeft = 25 * 60;
+    let timerInterval = null;
+    let timerRunning = false;
+    let cycles = 0;
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const startTimerBtn = document.getElementById('startTimerBtn');
+    const resetTimerBtn = document.getElementById('resetTimerBtn');
+    const sessionCount = document.getElementById('sessionCount');
+    const timerPresetBtns = document.querySelectorAll('.timer-preset-btn');
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const s = (seconds % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerUI() {
+      timerDisplay.textContent = formatTime(timeLeft);
+    }
+
+    function startTimer() {
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        startTimerBtn.textContent = "Resume Deep Work";
+        startTimerBtn.className = startTimerBtn.className.replace('bg-rose-500 hover:bg-rose-400', 'bg-cyan-500 hover:bg-cyan-400');
+        return;
+      }
+
+      timerRunning = true;
+      startTimerBtn.textContent = "Pause Sprint";
+      startTimerBtn.className = startTimerBtn.className.replace('bg-cyan-500 hover:bg-cyan-400', 'bg-rose-500 hover:bg-rose-400');
+
+      // Auto-ignite audio if user starts work
+      if (!isAudioRunning) {
+        masterPowerBtn.click();
+      }
+
+      timerInterval = setInterval(() => {
+        if (timeLeft > 0) {
+          timeLeft--;
+          updateTimerUI();
+        } else {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          cycles++;
+          sessionCount.textContent = cycles;
+          startTimerBtn.textContent = "Sprint Complete!";
+          alert("Cognitive Session Complete! Take a regenerative breath or switch to a Delta/Theta rest pattern.");
+          resetTimer();
+        }
+      }, 1000);
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timeLeft = timerDuration;
+      updateTimerUI();
+      startTimerBtn.textContent = "Begin Deep Work";
+      startTimerBtn.className = "flex-1 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm tracking-wider uppercase transition-all shadow-lg shadow-cyan-500/20 active:scale-98";
+    }
+
+    startTimerBtn.addEventListener('click', startTimer);
+    resetTimerBtn.addEventListener('click', resetTimer);
+
+    timerPresetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        timerPresetBtns.forEach(b => {
+          b.className = "timer-preset-btn px-3 py-1.5 text-xs font-mono rounded-lg text-slate-400 hover:bg-slate-800 border border-slate-800";
+        });
+        btn.className = "timer-preset-btn active px-3 py-1.5 text-xs font-mono rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30";
+        const mins = parseInt(btn.dataset.minutes);
+        timerDuration = mins * 60;
+        resetTimer();
+      });
+    });
+
+    // Task Engine Backlog (LocalStorage Enabled)
+    const taskForm = document.getElementById('taskForm');
+    const taskInput = document.getElementById('taskInput');
+    const taskList = document.getElementById('taskList');
+    const taskCountBadge = document.getElementById('taskCountBadge');
+
+    let tasks = JSON.parse(localStorage.getItem('vortex_tasks') || 'null') || [
+      { id: 1, text: "Deconstruct quantum system architecture", done: false },
+      { id: 2, text: "Complete 50-minute deep theta review", done: true },
+      { id: 3, text: "Consolidate daily neuro-cognitive log", done: false }
+    ];
+
+    function renderTasks() {
+      taskList.innerHTML = '';
+      tasks.forEach(t => {
+        const div = document.createElement('div');
+        div.className = `flex items-center justify-between p-2.5 rounded-xl border transition-all ${t.done ? 'bg-slate-950/40 border-slate-900 text-slate-600 line-through' : 'bg-slate-900/60 border-slate-800/80 text-slate-200'}`;
+        div.innerHTML = `
+          <div class="flex items-center gap-2.5 flex-1 cursor-pointer select-none" onclick="toggleTask(${t.id})">
+            <span class="w-4 h-4 rounded flex items-center justify-center border text-[10px] ${t.done ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300' : 'border-slate-700'}">
+              ${t.done ? '✓' : ''}
+            </span>
+            <span class="truncate">${escapeHTML(t.text)}</span>
+          </div>
+          <button onclick="deleteTask(${t.id})" class="text-slate-500 hover:text-rose-400 p-1 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        `;
+        taskList.appendChild(div);
+      });
+      taskCountBadge.textContent = `${tasks.length} Target${tasks.length !== 1 ? 's' : ''}`;
+      localStorage.setItem('vortex_tasks', JSON.stringify(tasks));
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
+    }
+
+    window.toggleTask = function(id) {
+      tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+      renderTasks();
+    };
+
+    window.deleteTask = function(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      renderTasks();
+    };
+
+    taskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = taskInput.value.trim();
+      if (!val) return;
+      tasks.unshift({ id: Date.now(), text: val, done: false });
+      taskInput.value = '';
+      renderTasks();
+    });
+
+    renderTasks();
+
+    // Charity UPI ID Copy Feature with Visual Toast Feedback
+    const copyUpiBtn = document.getElementById('copyUpiBtn');
+    const copyBtnLabel = document.getElementById('copyBtnLabel');
+    const upiIdText = document.getElementById('upiIdText');
+
+    copyUpiBtn.addEventListener('click', () => {
+      const upi = upiIdText.textContent.trim();
+      navigator.clipboard.writeText(upi).then(() => {
+        copyBtnLabel.textContent = "Copied!";
+        copyUpiBtn.classList.add('bg-emerald-500/30', 'text-emerald-300', 'border-emerald-500/50');
+        setTimeout(() => {
+          copyBtnLabel.textContent = "Copy UPI";
+          copyUpiBtn.classList.remove('bg-emerald-500/30', 'text-emerald-300', 'border-emerald-500/50');
+        }, 2200);
+      }).catch(() => {
+        copyBtnLabel.textContent = "donation1@postbank";
+      });
+    });
+  </script>
+</body>
+</html>
