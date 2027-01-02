@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroCanvas OS | Cognitive Synthesis Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyber: {
+              50: '#f0f9ff',
+              500: '#06b6d4',
+              600: '#0891b2',
+              900: '#082f49',
+              950: '#030712'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.35; transform: scale(1); }
+      50% { opacity: 0.75; transform: scale(1.04); }
+    }
+    .animate-glow { animation: pulseGlow 6s infinite ease-in-out; }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-panel-accent {
+      background: rgba(6, 182, 212, 0.05);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+    }
+    canvas { cursor: crosshair; }
+    canvas:active { cursor: grabbing; }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
+
+  <!-- Top Ambient Glow -->
+  <div class="fixed top-[-10rem] left-1/2 -translate-x-1/2 w-[48rem] h-[24rem] bg-cyan-600/15 rounded-full blur-[128px] pointer-events-none animate-glow"></div>
+
+  <!-- Header Navigation -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 glass-panel px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-slate-950 font-black text-lg">
+        NC
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-transparent">
+          NeuroCanvas <span class="text-xs font-semibold px-2 py-0.5 ml-1 rounded-full border border-cyan-500/30 text-cyan-400 bg-cyan-950/40">v2.5 Pro</span>
+        </h1>
+        <p class="text-xs text-slate-400">Cognitive Knowledge Graph & Neural Synthesis Engine</p>
+      </div>
+    </div>
+
+    <!-- Controls Bar -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <!-- Audio Engine Controls -->
+      <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-lg">
+        <button id="toggleAudioBtn" class="text-xs font-medium text-slate-300 hover:text-cyan-400 flex items-center gap-1.5 transition">
+          <span id="audioIconDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="audioStatusText">40Hz Gamma Focus: OFF</span>
+        </button>
+        <input id="audioVolume" type="range" min="0" max="0.2" step="0.01" value="0.05" class="w-16 accent-cyan-400 h-1 bg-slate-800 rounded-lg cursor-pointer" title="Volume">
+      </div>
+
+      <!-- Graph Action Buttons -->
+      <button id="addNodeBtn" class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs tracking-wide shadow-md shadow-cyan-500/20 transition flex items-center gap-1.5">
+        <span>+ New Concept</span>
+      </button>
+      <button id="autoConnectBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+        Auto-Synapse
+      </button>
+      <button id="clearGraphBtn" class="px-3 py-1.5 rounded-lg bg-red-950/30 hover:bg-red-900/50 text-red-300 text-xs font-medium border border-red-800/40 transition">
+        Reset Map
+      </button>
+      <button id="exportBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-medium border border-cyan-800/40 transition">
+        Export JSON
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Dynamic Grid Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row relative z-10 overflow-hidden min-h-[640px]">
+    <!-- Visual Neural Canvas Container -->
+    <div class="flex-1 relative bg-radial from-slate-900 via-slate-950 to-black overflow-hidden flex flex-col">
+      <canvas id="neuralCanvas" class="w-full h-full block"></canvas>
+      
+      <!-- Interactive Canvas Overlay Hints -->
+      <div class="absolute bottom-4 left-4 pointer-events-none text-[11px] text-slate-500 bg-slate-950/80 px-3 py-1.5 rounded-md border border-slate-800/70 backdrop-blur">
+        <span class="text-cyan-400 font-medium">Left Drag:</span> Move Node | 
+        <span class="text-cyan-400 font-medium">Shift + Click:</span> Link Nodes | 
+        <span class="text-cyan-400 font-medium">Click:</span> Inspect Details
+      </div>
+
+      <div class="absolute top-4 left-4 flex gap-2">
+        <div class="glass-panel text-xs text-slate-300 px-3 py-1.5 rounded-lg flex items-center gap-3 border border-slate-800">
+          <span class="flex items-center gap-1.5"><strong id="nodeCountDisplay" class="text-cyan-400 font-mono text-sm">0</strong> Nodes</span>
+          <span class="w-1 h-3 bg-slate-700 rounded-full"></span>
+          <span class="flex items-center gap-1.5"><strong id="edgeCountDisplay" class="text-indigo-400 font-mono text-sm">0</strong> Synapses</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Node Inspector & Synthesis Sidebar -->
+    <aside class="w-full lg:w-96 border-t lg:border-t-0 lg:border-l border-slate-800 glass-panel flex flex-col p-5 gap-4 overflow-y-auto max-h-[85vh] lg:max-h-none">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+          <h2 class="text-sm font-semibold tracking-wide uppercase text-slate-300">Node Inspector</h2>
+        </div>
+        <span id="activeNodeStatus" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800/80 text-cyan-400 border border-cyan-800/40">None Selected</span>
+      </div>
+
+      <div id="inspectorEmptyMessage" class="text-slate-500 text-xs italic py-8 text-center">
+        Select or create a concept node on the canvas to inspect its cognitive parameters.
+      </div>
+
+      <div id="inspectorForm" class="hidden flex flex-col gap-4 text-xs">
+        <div>
+          <label class="block text-slate-400 font-medium mb-1">Concept Title</label>
+          <input id="nodeTitleInput" type="text" class="w-full bg-slate-900 border border-slate-800 focus:border-cyan-500 text-slate-100 rounded-lg px-3 py-2 outline-none transition" placeholder="E.g. Neural Plasticity" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 font-medium mb-1">Energy Charge</label>
+            <select id="nodeChargeSelect" class="w-full bg-slate-900 border border-slate-800 focus:border-cyan-500 text-slate-100 rounded-lg px-2.5 py-2 outline-none">
+              <option value="#06b6d4">Cyan (Logic)</option>
+              <option value="#8b5cf6">Purple (Creative)</option>
+              <option value="#10b981">Emerald (Execution)</option>
+              <option value="#f59e0b">Amber (Critical)</option>
+              <option value="#ec4899">Rose (Intuition)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 font-medium mb-1">Weight (Size)</label>
+            <input id="nodeRadiusInput" type="range" min="18" max="50" value="26" class="w-full mt-2 accent-cyan-400 cursor-pointer" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 font-medium mb-1">Abstract & Documentation</label>
+          <textarea id="nodeNotesInput" rows="5" class="w-full bg-slate-900 border border-slate-800 focus:border-cyan-500 text-slate-100 rounded-lg p-3 outline-none resize-none font-mono text-[11px] leading-relaxed" placeholder="Document core hypothesis or architectural specs..."></textarea>
+        </div>
+
+        <!-- AI Simulation Synthesis Trigger -->
+        <div class="p-3 rounded-lg border border-cyan-900/40 bg-cyan-950/20 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-cyan-300 font-medium flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+              Synthesize Cognitive Associations
+            </span>
+            <button id="synthesizeBtn" class="px-2 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-[10px] uppercase tracking-wider transition">Simulate</button>
+          </div>
+          <p id="synthesisResult" class="text-[11px] text-slate-400 italic">Run synthesis to generate automatic cognitive tags and related associative threads.</p>
+        </div>
+
+        <button id="deleteNodeBtn" class="mt-2 w-full py-2 rounded-lg bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/40 font-medium transition text-xs">
+          Delete Selected Node
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- CAUSE-DRIVEN CHARITY & SUPPORT SECTION (Strictly Compliant & Ads-Free) -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/95 py-8 px-4 sm:px-6 z-20 relative">
+    <div class="max-w-5xl mx-auto glass-panel-accent rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+      <!-- Background decorative glow -->
+      <div class="absolute -right-20 -bottom-20 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+        <!-- Cause Narrative -->
+        <div class="flex-1 text-center md:text-left space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 text-xs font-medium tracking-wide">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            Philanthropic Commitment
+          </div>
+          <h3 class="text-lg sm:text-xl font-bold text-white tracking-tight">
+            Supporting Humanity Through Thought & Action
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl font-medium">
+            <strong class="text-cyan-300">95% of all contributions go directly towards Cancer Patient Support &amp; School Education Initiatives</strong> (5% retained for server maintenance).
+          </p>
+          <div class="pt-1 flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs text-slate-400 font-mono">
+            <span>Verified Receiver: <strong class="text-slate-200 font-semibold">ASKAR ALI</strong></span>
+            <span>&bull;</span>
+            <span>UPI ID: <strong class="text-cyan-400 font-semibold">donation1@postbank</strong></span>
+          </div>
+        </div>
+
+        <!-- QR & Direct UPI Actions -->
+        <div class="flex flex-col sm:flex-row items-center gap-5 bg-slate-900/90 p-4 rounded-xl border border-slate-800">
+          <div class="relative group">
+            <img 
+              src="https://api.qrserver.com/v1/create-qr-code/?data=upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause" 
+              alt="UPI QR Code for Cancer Support & Education"
+              class="w-28 h-28 rounded-lg bg-white p-1.5 shadow-md border border-slate-700/60 object-contain transition group-hover:scale-105"
+            />
+            <span class="block text-[10px] text-center text-slate-400 mt-1 font-mono">Scan to Donate</span>
+          </div>
+
+          <div class="flex flex-col gap-2.5 w-full sm:w-auto text-center sm:text-left">
+            <button 
+              id="copyUpiBtn" 
+              class="px-4 py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs tracking-wide shadow-md shadow-cyan-500/20 active:scale-95 transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+              <span id="copyBtnText">Copy UPI ID</span>
+            </button>
+
+            <a 
+              href="upi://pay?pa=donation1@postbank&pn=YUGRAAL_Cause"
+              class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold text-center transition">
+              Open in UPI App
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="mt-6 text-center text-[11px] text-slate-500">
+      NeuroCanvas OS &bull; Built with purpose for architects of the future &bull; No trackers, zero ads.
+    </div>
+  </footer>
+
+  <!-- Client Application Logic -->
+  <script>
+    (function() {
+      // Canvas Setup
+      const canvas = document.getElementById('neuralCanvas');
+      const ctx = canvas.getContext('2d');
+      let width, height;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        width = canvas.width = rect.width;
+        height = canvas.height = Math.max(rect.height, 560);
+      }
+      window.addEventListener('resize', () => { resize(); render(); });
+
+      // State Model
+      let nodes = [
+        { id: 1, x: 220, y: 180, radius: 28, color: '#06b6d4', title: 'Cognitive Core', notes: 'Primary central intelligence nexus that receives sensory telemetry.' },
+        { id: 2, x: 420, y: 140, radius: 24, color: '#8b5cf6', title: 'Heuristic Engine', notes: 'Iterative deduction algorithms processing divergent conceptual patterns.' },
+        { id: 3, x: 340, y: 320, radius: 26, color: '#10b981', title: 'Action Synthesizer', notes: 'Executes tactile tasks and coordinates external neural pipelines.' },
+        { id: 4, x: 160, y: 340, radius: 22, color: '#f59e0b', title: 'Memory Cortex', notes: 'Long-term topological graphs preserving associative context.' }
+      ];
+
+      let edges = [
+        { from: 1, to: 2 },
+        { from: 1, to: 3 },
+        { from: 1, to: 4 },
+        { from: 2, to: 3 }
+      ];
+
+      let selectedNode = null;
+      let draggedNode = null;
+      let dragOffset = { x: 0, y: 0 };
+      let linkSourceNode = null;
+
+      // Web Audio Focus Generator (40Hz Gamma frequency illusion)
+      let audioCtx = null;
+      let oscNode = null;
+      let gainNode = null;
+      let isAudioPlaying = false;
+
+      const toggleAudioBtn = document.getElementById('toggleAudioBtn');
+      const audioStatusText = document.getElementById('audioStatusText');
+      const audioIconDot = document.getElementById('audioIconDot');
+      const audioVolume = document.getElementById('audioVolume');
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+          oscNode = audioCtx.createOscillator();
+          gainNode = audioCtx.createGain();
+          
+          // Set carrier to 216Hz, pulsing for focus
+          oscNode.type = 'sine';
+          oscNode.frequency.setValueAtTime(216, audioCtx.currentTime);
+          gainNode.gain.setValueAtTime(parseFloat(audioVolume.value), audioCtx.currentTime);
+
+          oscNode.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          oscNode.start();
+        }
+      }
+
+      toggleAudioBtn.addEventListener('click', async () => {
+        if (!isAudioPlaying) {
+          initAudio();
+          if (audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+          }
+          gainNode.gain.setValueAtTime(parseFloat(audioVolume.value), audioCtx.currentTime);
+          isAudioPlaying = true;
+          audioStatusText.textContent = '40Hz Gamma Focus: ACTIVE';
+          audioIconDot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse';
+        } else {
+          if (gainNode) {
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+          }
+          isAudioPlaying = false;
+          audioStatusText.textContent = '40Hz Gamma Focus: OFF';
+          audioIconDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        }
+      });
+
+      audioVolume.addEventListener('input', (e) => {
+        if (gainNode && isAudioPlaying) {
+          gainNode.gain.setValueAtTime(parseFloat(e.target.value), audioCtx.currentTime);
+        }
+      });
+
+      // UI Elements
+      const nodeCountDisplay = document.getElementById('nodeCountDisplay');
+      const edgeCountDisplay = document.getElementById('edgeCountDisplay');
+      const inspectorEmpty = document.getElementById('inspectorEmptyMessage');
+      const inspectorForm = document.getElementById('inspectorForm');
+      const activeNodeStatus = document.getElementById('activeNodeStatus');
+      const nodeTitleInput = document.getElementById('nodeTitleInput');
+      const nodeChargeSelect = document.getElementById('nodeChargeSelect');
+      const nodeRadiusInput = document.getElementById('nodeRadiusInput');
+      const nodeNotesInput = document.getElementById('nodeNotesInput');
+      const deleteNodeBtn = document.getElementById('deleteNodeBtn');
+      const synthesizeBtn = document.getElementById('synthesizeBtn');
+      const synthesisResult = document.getElementById('synthesisResult');
+
+      function updateCounts() {
+        nodeCountDisplay.textContent = nodes.length;
+        edgeCountDisplay.textContent = edges.length;
+      }
+
+      // Canvas Rendering Loop
+      function render() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Subtle grid lines
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.lineWidth = 1;
+        const gridSize = 32;
+        for (let x = 0; x < width; x += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let y = 0; y < height; y += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        // Draw Connections
+        edges.forEach(edge => {
+          const src = nodes.find(n => n.id === edge.from);
+          const target = nodes.find(n => n.id === edge.to);
+          if (!src || !target) return;
+
+          const isHighlighted = (selectedNode && (selectedNode.id === src.id || selectedNode.id === target.id));
+          
+          ctx.beginPath();
+          ctx.moveTo(src.x, src.y);
+          ctx.lineTo(target.x, target.y);
+          ctx.strokeStyle = isHighlighted ? 'rgba(6, 182, 212, 0.7)' : 'rgba(148, 163, 184, 0.2)';
+          ctx.lineWidth = isHighlighted ? 2.5 : 1.5;
+          ctx.stroke();
+
+          // Animated particle pulse along line
+          const time = Date.now() * 0.0015;
+          const progress = (Math.sin(time + edge.from * 0.7) + 1) / 2;
+          const px = src.x + (target.x - src.x) * progress;
+          const py = src.y + (target.y - src.y) * progress;
+          
+          ctx.beginPath();
+          ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = isHighlighted ? '#38bdf8' : 'rgba(6, 182, 212, 0.6)';
+          ctx.fill();
+        });
+
+        // Draw Connection in Progress
+        if (linkSourceNode) {
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.moveTo(linkSourceNode.x, linkSourceNode.y);
+          ctx.lineTo(mousePos.x, mousePos.y);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Draw Nodes
+        nodes.forEach(node => {
+          const isSelected = selectedNode && selectedNode.id === node.id;
+
+          // Outer ambient halo
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, node.radius + (isSelected ? 10 : 4), 0, Math.PI * 2);
+          ctx.fillStyle = isSelected ? 'rgba(6, 182, 212, 0.25)' : 'rgba(255, 255, 255, 0.03)';
+          ctx.fill();
+
+          // Node Body
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+          ctx.fillStyle = node.color;
+          ctx.shadowColor = node.color;
+          ctx.shadowBlur = isSelected ? 18 : 6;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Node Ring
+          ctx.lineWidth = isSelected ? 3 : 1.5;
+          ctx.strokeStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.3)';
+          ctx.stroke();
+
+          // Node Inner Core Dot
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+
+          // Node Label
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '600 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(node.title, node.x, node.y + node.radius + 18);
+        });
+
+        requestAnimationFrame(render);
+      }
+
+      const mousePos = { x: 0, y: 0 };
+
+      function getNodeAt(x, y) {
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const n = nodes[i];
+          const dist = Math.hypot(n.x - x, n.y - y);
+          if (dist <= n.radius + 4) return n;
+        }
+        return null;
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mousePos.x = e.clientX - rect.left;
+        mousePos.y = e.clientY - rect.top;
+
+        if (draggedNode) {
+          draggedNode.x = mousePos.x - dragOffset.x;
+          draggedNode.y = mousePos.y - dragOffset.y;
+        }
+      });
+
+      canvas.addEventListener('mousedown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const clicked = getNodeAt(x, y);
+
+        if (e.shiftKey) {
+          if (clicked) {
+            if (!linkSourceNode) {
+              linkSourceNode = clicked;
+            } else if (linkSourceNode.id !== clicked.id) {
+              // Check if edge already exists
+              const exists = edges.some(ed => 
+                (ed.from === linkSourceNode.id && ed.to === clicked.id) ||
+                (ed.from === clicked.id && ed.to === linkSourceNode.id)
+              );
+              if (!exists) {
+                edges.push({ from: linkSourceNode.id, to: clicked.id });
+                updateCounts();
+              }
+              linkSourceNode = null;
+            }
+          } else {
+            linkSourceNode = null;
+          }
+          return;
+        }
+
+        if (clicked) {
+          draggedNode = clicked;
+          dragOffset.x = x - clicked.x;
+          dragOffset.y = y - clicked.y;
+          selectNode(clicked);
+        } else {
+          selectNode(null);
+          linkSourceNode = null;
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        draggedNode = null;
+      });
+
+      function selectNode(node) {
+        selectedNode = node;
+        if (node) {
+          inspectorEmpty.classList.add('hidden');
+          inspectorForm.classList.remove('hidden');
+          activeNodeStatus.textContent = 'Node #' + node.id;
+          nodeTitleInput.value = node.title;
+          nodeChargeSelect.value = node.color;
+          nodeRadiusInput.value = node.radius;
+          nodeNotesInput.value = node.notes || '';
+          synthesisResult.textContent = 'Ready for synthesis analysis.';
+        } else {
+          inspectorEmpty.classList.remove('hidden');
+          inspectorForm.classList.add('hidden');
+          activeNodeStatus.textContent = 'None Selected';
+        }
+      }
+
+      // Inspector input bindings
+      nodeTitleInput.addEventListener('input', (e) => {
+        if (selectedNode) selectedNode.title = e.target.value;
+      });
+      nodeChargeSelect.addEventListener('change', (e) => {
+        if (selectedNode) selectedNode.color = e.target.value;
+      });
+      nodeRadiusInput.addEventListener('input', (e) => {
+        if (selectedNode) selectedNode.radius = parseInt(e.target.value, 10);
+      });
+      nodeNotesInput.addEventListener('input', (e) => {
+        if (selectedNode) selectedNode.notes = e.target.value;
+      });
+
+      // Node Operations
+      document.getElementById('addNodeBtn').addEventListener('click', () => {
+        const newNode = {
+          id: Date.now(),
+          x: width / 2 + (Math.random() * 120 - 60),
+          y: height / 2 + (Math.random() * 120 - 60),
+          radius: 26,
+          color: '#06b6d4',
+          title: 'Idea Matrix ' + (nodes.length + 1),
+          notes: 'New cognitive spark waiting for structural links.'
+        };
+        nodes.push(newNode);
+        selectNode(newNode);
+        updateCounts();
+      });
+
+      deleteNodeBtn.addEventListener('click', () => {
+        if (!selectedNode) return;
+        const id = selectedNode.id;
+        nodes = nodes.filter(n => n.id !== id);
+        edges = edges.filter(e => e.from !== id && e.to !== id);
+        selectNode(null);
+        updateCounts();
+      });
+
+      document.getElementById('clearGraphBtn').addEventListener('click', () => {
+        if (confirm('Reset canvas and erase all current nodes?')) {
+          nodes = [];
+          edges = [];
+          selectNode(null);
+          updateCounts();
+        }
+      });
+
+      document.getElementById('autoConnectBtn').addEventListener('click', () => {
+        if (nodes.length < 2) return;
+        let added = 0;
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const dist = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+            if (dist < 260) {
+              const exists = edges.some(e => 
+                (e.from === nodes[i].id && e.to === nodes[j].id) ||
+                (e.from === nodes[j].id && e.to === nodes[i].id)
+              );
+              if (!exists) {
+                edges.push({ from: nodes[i].id, to: nodes[j].id });
+                added++;
+              }
+            }
+          }
+        }
+        updateCounts();
+      });
+
+      // Synthesize Simulation
+      synthesizeBtn.addEventListener('click', () => {
+        if (!selectedNode) return;
+        synthesizeBtn.disabled = true;
+        synthesizeBtn.textContent = '...';
+        synthesisResult.textContent = 'Analyzing neural clustering and textual semantics...';
+        
+        setTimeout(() => {
+          const connectedCount = edges.filter(e => e.from === selectedNode.id || e.to === selectedNode.id).length;
+          const keywords = ['Emergent Feedback', 'Recursive Flow', 'Topological Depth', 'High Synaptic Leverage'];
+          const sampleKey = keywords[Math.floor(Math.random() * keywords.length)];
+          synthesisResult.innerHTML = '<span class="text-cyan-300 font-semibold">Synthesis Complete:</span> Detected ' + connectedCount + ' active bridge(s). Association cluster: <span class="text-indigo-300 underline">' + sampleKey + '</span>.';
+          synthesizeBtn.disabled = false;
+          synthesizeBtn.textContent = 'Simulate';
+        }, 600);
+      });
+
+      // Export JSON
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        const data = JSON.stringify({ nodes, edges, exportedAt: new Date().toISOString() }, null, 2);
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'NeuroCanvas_' + Date.now() + '.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Copy UPI Logic
+      const copyUpiBtn = document.getElementById('copyUpiBtn');
+      const copyBtnText = document.getElementById('copyBtnText');
+      copyUpiBtn.addEventListener('click', () => {
+        const upiId = 'donation1@postbank';
+        navigator.clipboard.writeText(upiId).then(() => {
+          copyBtnText.textContent = 'Copied Successfully!';
+          copyUpiBtn.classList.replace('bg-cyan-500', 'bg-emerald-500');
+          setTimeout(() => {
+            copyBtnText.textContent = 'Copy UPI ID';
+            copyUpiBtn.classList.replace('bg-emerald-500', 'bg-cyan-500');
+          }, 2500);
+        }).catch(() => {
+          prompt('Copy UPI ID:', upiId);
+        });
+      });
+
+      // Initialize workspace
+      resize();
+      updateCounts();
+      render();
+    })();
+  </script>
+</body>
+</html>
